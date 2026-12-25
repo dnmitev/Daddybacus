@@ -18,6 +18,10 @@ npm run build     # makes dist/index.html
 
 `dist/index.html` is one self-contained file: open it with a double click, or copy it to another computer. It works offline.
 
+## Publish
+
+Every push to `main` runs the tests and, if they pass, updates https://dnmitev.github.io/Daddybacus/. This needs one setting, once: Settings, Pages, Source: GitHub Actions.
+
 ## The voice
 
 Topcho speaks with a natural Bulgarian voice recorded in advance (Piper's `bg_BG-dimitar-medium`, CC0), so it works offline in every browser. If the browser has a natural Bulgarian voice of its own, as Microsoft Edge does online, that one is used.
