@@ -189,6 +189,61 @@ describe('lesson', () => {
   })
 })
 
+describe('live number', () => {
+  const live = () => $('.live output')!.textContent
+  it('follows every bead on the free abacus, in digits and words', async () => {
+    await press('Свободно сметало')
+    expect(live()).toBe('0 нула')
+    show(266, 4)
+    expect(live()).toBe('266 двеста шестдесет и шест')
+    expect([...root.querySelectorAll('.digit')].map((d) => d.textContent)).toEqual(['6', '6', '2', ''])
+  })
+  it('follows the teacher too', async () => {
+    await press('Свободно сметало')
+    $<HTMLInputElement>('[name="a"]')!.value = '47'
+    $<HTMLInputElement>('[name="b"]')!.value = '38'
+    $('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); await settle()
+    expect(live()).toContain('85')
+  })
+  it('can be hidden, and that is remembered', async () => {
+    await press('Свободно сметало')
+    await press('Скрий числото')
+    expect($<HTMLElement>('.live output')!.hidden).toBe(true)
+    expect($('.abacus')!.classList.contains('no-digits')).toBe(true)
+    await press('Всички уроци')
+    await press('Свободно сметало')
+    expect($<HTMLElement>('.live output')!.hidden).toBe(true)
+    await press('Покажи числото')
+    expect($<HTMLElement>('.live output')!.hidden).toBe(false)
+  })
+  it('is off in lessons until asked for', async () => {
+    await open('five-add')
+    expect($<HTMLElement>('.live output')!.hidden).toBe(true)
+    await press('Покажи числото')
+    await skipTalk()
+    show(4, 1)
+    expect(live()).toBe('4 четири')
+    expect($<HTMLElement>('.live output')!.hidden).toBe(false)
+  })
+  it('never gives away the answer when the number has to be read or worked out in the head', async () => {
+    progress.setShowsNumber('lesson', true)
+    await open('imagine')
+    await skipTalk()
+    expect($<HTMLElement>('.live')!.hidden).toBe(true)
+    await press('Покажи ми')
+    expect($<HTMLElement>('.live')!.hidden).toBe(false)
+    await press('Всички уроци')
+    await open('one-to-four')
+    await skipTalk()
+    while ($('.task')!.textContent) { show(Number($('.task')!.textContent), 1); await press('Провери'); await press('Напред') }
+    expect(bubble()).toContain('Кое число')
+    expect($<HTMLElement>('.live')!.hidden).toBe(true)
+    await type(shown())
+    await press('Провери')
+    expect($<HTMLElement>('.live')!.hidden).toBe(false)
+  })
+})
+
 describe('free play', () => {
   const field = (name: string, value: string) => { $<HTMLInputElement>(`[name="${name}"]`)!.value = value }
   const ask = async () => { $('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); await settle() }

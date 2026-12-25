@@ -6,7 +6,8 @@ const pointer = (type: string, y: number) => Object.assign(new MouseEvent(type, 
 
 it('lets a child push a bead with a finger, and ignores the click that follows', () => {
   const change = vi.fn()
-  const view = new AbacusView(1, change)
+  const view = new AbacusView(1)
+  view.onShow = change
   const bead = view.element.querySelector('[data-bead="2"]')!
   bead.dispatchEvent(pointer('pointerdown', 100))
   bead.dispatchEvent(pointer('pointermove', 97))

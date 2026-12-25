@@ -1,10 +1,10 @@
 import { applyDelta, fromNumber } from '../core/abacus'
-import { describeNumber } from '../core/bulgarian'
+import { describeNumber, numberToWords } from '../core/bulgarian'
 import type { Rng } from '../core/random'
 import { solve } from '../core/solver'
 import { answerOf, CHAPTERS, LESSONS, type Lesson, type Step } from '../lessons/lessons'
 import { expression, total, type Problem } from '../lessons/problems'
-import type { Progress } from '../lessons/progress'
+import type { Place, Progress } from '../lessons/progress'
 import * as sayings from '../lessons/sayings'
 import { signed, starCount } from '../lessons/sayings'
 import { Session } from '../lessons/session'
@@ -88,6 +88,29 @@ export function mountApp(root: HTMLElement, services: Services): void {
     label()
     return button
   }
+  /** The number on the abacus, live, with a button to show or hide it. `allowed` guards answers. */
+  const liveNumber = (view: AbacusView, place: Place, allowed: () => boolean = () => true) => {
+    const digits = el('b')
+    const words = el('span')
+    const output = el('output', {}, digits, ' ', words)
+    const toggle = el('button', { class: 'quiet', click: () => {
+      progress.setShowsNumber(place, !progress.showsNumber(place))
+      update()
+    } })
+    const element = el('div', { class: `live ${place}` }, output, toggle)
+    const update = () => {
+      const on = progress.showsNumber(place)
+      digits.textContent = String(view.value)
+      words.textContent = numberToWords(view.value)
+      output.hidden = !on
+      toggle.textContent = on ? 'Скрий числото' : 'Покажи числото'
+      element.hidden = !allowed()
+      view.element.classList.toggle('no-digits', !on)
+    }
+    view.onShow = update
+    update()
+    return { element, update }
+  }
   const bar = (title: string, extra?: Node) =>
     el('header', { class: 'bar' },
       el('button', { class: 'quiet', click: home }, 'Всички уроци'),
@@ -130,6 +153,8 @@ export function mountApp(root: HTMLElement, services: Services): void {
     const pad = el('div', { class: 'pad' }, answer,
       ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((d) => el('button', { click: () => type(d) }, d)),
       el('button', { class: 'erase', click: () => type('') }, 'Изтрий'))
+    const live = liveNumber(view, 'lesson', () =>
+      !view.isGhost && !session.finished && (!['read', 'mental'].includes(session.step.kind) || session.canContinue))
     const track = el('div', { class: 'track', role: 'progressbar', 'aria-label': 'Напредък', 'aria-valuemin': '0', 'aria-valuemax': `${session.steps.length}` },
       ...session.steps.map(() => el('i')))
     const again = el('button', { click: () => restart() })
@@ -138,7 +163,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
     const next = el('button', { class: 'primary', click: () => { session.next(); enter() } }, 'Напред')
     const stage = el('main', { class: 'stage' },
       el('section', { class: 'talk' }, teacher.element, task, pad, el('div', { class: 'actions' }, check, next, reveal, again)),
-      el('section', { class: 'board' }, view.element))
+      el('section', { class: 'board' }, view.element, live.element))
     const signal = open(bar(lesson.title, track), stage)
     let typed = ''
     let previous: Step['kind'] | undefined
@@ -167,6 +192,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
       pad.hidden = !byPad(step) || showing
       view.lock(showing || !(step.kind === 'set' || step.kind === 'calc'))
       teacher.repeat.hidden = showing
+      live.update()
     }
 
     const enter = () => {
@@ -278,7 +304,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
 
   function free(): void {
     const teacher = new Teacher(speaker)
-    const view = new AbacusView(4, () => {}, true)
+    const view = new AbacusView(4, true)
     const number = (name: string, label: string) =>
       el('input', { name, 'aria-label': label, inputmode: 'numeric', autocomplete: 'off', maxlength: '4' })
     const a = number('a', 'Първо число')
@@ -306,7 +332,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
         el('div', { class: 'actions' },
           el('button', { click: () => { showing(false); void teacher.say(describeNumber(view.value)) } }, 'Кажи числото'),
           el('button', { click: () => { showing(false); speaker.stop(); view.show(fromNumber(0, 4)) } }, 'Изчисти'))),
-      el('section', { class: 'board' }, view.element)))
+      el('section', { class: 'board' }, view.element, liveNumber(view, 'free').element)))
     void teacher.say(sayings.FREE_INTRO)
   }
 

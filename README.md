@@ -6,6 +6,7 @@ Spoken, interactive lessons in Bulgarian for learning mental arithmetic on a 1 +
 - Topcho, the red bead, says everything aloud. Move the beads by tap, swipe or keyboard.
 - Провери checks the answer. Покажи ми solves the exercise bead by bead and explains each move.
 - Свободно сметало is a free abacus that also solves any + or − problem with numbers up to 999.
+- The number on the abacus can be shown live while beads move ("Покажи числото"). It never appears where it would give the answer away.
 - Stars are kept in the browser's local storage. There is no server and nothing is sent anywhere by the app.
 
 ## Use it

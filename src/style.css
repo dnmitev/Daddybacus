@@ -81,7 +81,12 @@ main.home { display: grid; gap: 26px; }
 .stage { flex: 1; display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 6fr); gap: 28px; align-items: center; }
 .talk { display: grid; gap: 18px; }
 .task { font-size: clamp(3rem, 7vw, 4.6rem); font-weight: 800; line-height: 1; min-height: 1em; text-align: center; font-variant-numeric: tabular-nums; }
-.board { display: flex; justify-content: center; }
+.board { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.live { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 16px; min-height: 48px; text-align: center; }
+.live b { font-size: 2.2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.live span { font-size: 1.15rem; }
+/* Always two lines here: a longer number must not move the beads under the child's finger. */
+.live.free { flex-direction: column; flex-wrap: nowrap; }
 .right .bubble { background: var(--yellow); }
 .wrong .abacus { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
@@ -91,7 +96,7 @@ main.home { display: grid; gap: 26px; }
 .answer { grid-column: span 3; min-height: 60px; display: grid; place-items: center; background: var(--paper); border: 4px solid var(--ink); border-radius: 12px; font-size: 2.2rem; font-weight: 800; line-height: 1; }
 .pad .erase { grid-column: 4 / span 2; grid-row: 1; font-size: 1.1rem; }
 
-.abacus { display: block; width: 100%; max-width: calc(var(--rods) * 170px + 90px); max-height: calc(100dvh - 120px); user-select: none; -webkit-user-select: none; }
+.abacus { display: block; width: 100%; max-width: calc(var(--rods) * 170px + 90px); max-height: calc(100dvh - 180px); user-select: none; -webkit-user-select: none; }
 .abacus .frame { fill: var(--paper); stroke: var(--ink); stroke-width: 14; }
 .abacus .beam { fill: var(--ink); }
 .abacus .dot { fill: #fff; }
@@ -102,6 +107,7 @@ main.home { display: grid; gap: 26px; }
 .abacus .earth .lower { fill: var(--yellow-deep); }
 .abacus .bead:focus { outline: none; }
 .abacus .bead:focus-visible path { stroke: var(--ink); stroke-width: 5; }
+.abacus.no-digits .digit { visibility: hidden; }
 .abacus.ghost .bead { visibility: hidden; }
 .abacus .digit { font-size: 40px; font-weight: 800; text-anchor: middle; fill: var(--ink); }
 .abacus[data-point='heaven'] .heaven, .abacus[data-point='earth'] .earth { animation: point .7s 3 alternate; }

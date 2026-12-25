@@ -17,6 +17,15 @@ describe('Progress', () => {
     expect(again.stars('other')).toBe(0)
     expect(again.muted).toBe(true)
   })
+  it('remembers where the live number is shown, also for people who used the app before it existed', () => {
+    const store = memory('{"stars":{"meet":2},"muted":false}')
+    const p = new Progress(store)
+    expect([p.showsNumber('free'), p.showsNumber('lesson')]).toEqual([true, false])
+    p.setShowsNumber('free', false)
+    p.setShowsNumber('lesson', true)
+    const again = new Progress(store)
+    expect([again.showsNumber('free'), again.showsNumber('lesson'), again.stars('meet')]).toEqual([false, true, 2])
+  })
   it('keeps the best result', () => {
     const p = new Progress(memory())
     p.award('meet', 3)

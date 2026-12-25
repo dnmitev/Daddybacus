@@ -18,12 +18,14 @@ const BEADS: readonly Bead[] = ['heaven', 0, 1, 2, 3]
 /** The abacus on screen. Beads can be tapped, swiped or used from the keyboard. */
 export class AbacusView {
   readonly element: SVGElement
+  /** Called whenever the beads may have changed, by hand or by the teacher. */
+  onShow: () => void = () => {}
   private abacus: Abacus
   private locked = false
   private readonly beads = new Map<string, SVGElement>()
   private readonly digits: SVGElement[] = []
 
-  constructor(readonly columns: number, private readonly onChange: () => void = () => {}, showDigits = false) {
+  constructor(readonly columns: number, showDigits = false) {
     this.abacus = fromNumber(0, columns)
     const width = columns * ROD + PAD * 2
     this.element = svg('svg', {
@@ -68,6 +70,7 @@ export class AbacusView {
     this.element.classList.toggle('ghost', on)
     this.draw()
   }
+  get isGhost(): boolean { return this.element.classList.contains('ghost') }
   point(part: Part | undefined): void {
     if (part) this.element.setAttribute('data-point', part)
     else this.element.removeAttribute('data-point')
@@ -89,7 +92,6 @@ export class AbacusView {
     const change = (next: Abacus) => {
       if (this.locked || next === this.abacus) return
       this.show(next)
-      this.onChange()
     }
     const node = svg('g', {
       class: `bead ${kind}`, role: 'button', tabindex: '0', 'data-part': kind,
@@ -139,10 +141,12 @@ export class AbacusView {
         node.style.transform = `translateY(${y}px)`
         node.setAttribute('aria-pressed', String(active))
       }
-      if (this.digits[column]) this.digits[column].textContent = String(rodDigit(rod))
+      if (this.digits[column]) this.digits[column].textContent =
+        column > 0 && this.value < 10 ** column ? '' : String(rodDigit(rod)) // no zeros in front
     })
     this.element.setAttribute('data-value', String(this.value))
     this.element.setAttribute('aria-label',
-      this.element.classList.contains('ghost') ? 'Празно сметало, представи си топчетата' : `Сметало, показва ${this.value}`)
+      this.isGhost ? 'Празно сметало, представи си топчетата' : `Сметало, показва ${this.value}`)
+    this.onShow()
   }
 }
