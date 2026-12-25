@@ -1,11 +1,8 @@
 import type { Voice } from './speaker'
 
-/** Best Bulgarian voice of this device or browser. Natural (online) voices sound better to a child. */
-export function pickBulgarianVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
-  const quality = (v: SpeechSynthesisVoice) =>
-    /natural|neural|premium|enhanced|google/i.test(v.name) ? 2 : v.localService ? 0 : 1
-  return voices.filter((v) => /^bg\b|^bg_/i.test(v.lang)).sort((a, b) => quality(b) - quality(a))[0]
-}
+/** A neural Bulgarian voice of this browser, if any. Plain ones sound more robotic than our recording. */
+export const pickNaturalVoice = (voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined =>
+  voices.find((v) => /^bg\b|^bg_/i.test(v.lang) && /natural|neural|premium|enhanced/i.test(v.name))
 
 export const splitSentences = (text: string): string[] => text.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? []
 
@@ -22,7 +19,7 @@ export class SystemVoice implements Voice {
   }
 
   get available(): boolean { return this.voice !== undefined }
-  private get voice() { return this.synth && pickBulgarianVoice(this.synth.getVoices()) }
+  private get voice() { return this.synth && pickNaturalVoice(this.synth.getVoices()) }
 
   async speak(text: string): Promise<void> {
     const turn = ++this.turn

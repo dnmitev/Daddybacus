@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seeded } from '../core/random'
 import { solve } from '../core/solver'
 import { LESSONS } from '../lessons/lessons'
 import { Progress } from '../lessons/progress'
+import { recordings } from '../speech/phrases'
+import { clipKey, cutIntoClips } from '../speech/recordedVoice'
+import { toSpeech } from '../core/bulgarian'
 import { mountApp } from './app'
 
 let root: HTMLElement
@@ -47,7 +50,12 @@ beforeEach(() => {
   said = []
   speaker = { muted: false, say: async (t) => { said.push(t); return true }, stop: vi.fn() }
   progress = new Progress(undefined)
-  mountApp(root, { speaker, progress, rng: seeded(7), hasDeviceVoice: () => true })
+  mountApp(root, { speaker, progress, rng: seeded(7) })
+})
+
+const recorded = new Set(recordings().map(clipKey))
+afterEach(() => {
+  for (const text of said) expect(cutIntoClips(toSpeech(text), recorded), `„${text}“ is not recorded`).toBeDefined()
 })
 
 describe('home', () => {
@@ -58,15 +66,10 @@ describe('home', () => {
   })
   it('suggests the first unfinished lesson', async () => {
     progress.award('meet', 3)
-    mountApp(root, { speaker, progress, rng: seeded(7), hasDeviceVoice: () => true })
+    mountApp(root, { speaker, progress, rng: seeded(7) })
     expect(button('Запознай се със сметалото, 3 звезди')).toBeTruthy()
     await press('Продължи')
     expect($('h1')!.textContent).toBe(LESSONS[1]!.title)
-  })
-  it('tells the parent when the device has no Bulgarian voice', () => {
-    expect(root.textContent).not.toContain('Microsoft Edge')
-    mountApp(root, { speaker, progress, rng: seeded(7), hasDeviceVoice: () => false })
-    expect(root.textContent).toContain('Microsoft Edge')
   })
   it('remembers that the sound is off', async () => {
     await press('Спри звука')

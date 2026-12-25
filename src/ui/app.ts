@@ -5,6 +5,8 @@ import { solve } from '../core/solver'
 import { answerOf, CHAPTERS, LESSONS, type Lesson, type Step } from '../lessons/lessons'
 import { expression, total, type Problem } from '../lessons/problems'
 import type { Progress } from '../lessons/progress'
+import * as sayings from '../lessons/sayings'
+import { signed, starCount } from '../lessons/sayings'
 import { Session } from '../lessons/session'
 import { AbacusView } from './abacusView'
 import { el } from './dom'
@@ -14,11 +16,7 @@ export interface Services {
   speaker: { muted: boolean; say(text: string): Promise<boolean>; stop(): void }
   progress: Progress
   rng: Rng
-  hasDeviceVoice(): boolean
 }
-
-const stars = (n: number) => `${n} ${n === 1 ? 'звезда' : 'звезди'}`
-const signed = (t: number) => `${t < 0 ? '−' : '+'} ${Math.abs(t)}`
 
 /** Topcho and his words. Whatever is written is also said. */
 class Teacher {
@@ -66,18 +64,16 @@ class Teacher {
   }
 }
 
-export function mountApp(root: HTMLElement, services: Services): { refresh(): void } {
+export function mountApp(root: HTMLElement, services: Services): void {
   const { speaker, progress, rng } = services
   speaker.muted = progress.muted
   let leave = new AbortController()
-  let atHome = true
 
   /** Replaces the screen; everything the old one was doing stops. */
   const open = (...content: Node[]): AbortSignal => {
     leave.abort()
     leave = new AbortController()
     speaker.stop()
-    atHome = false
     root.replaceChildren(...content)
     if (typeof scrollTo === 'function' && root.scrollIntoView) root.scrollIntoView()
     return leave.signal
@@ -102,13 +98,13 @@ export function mountApp(root: HTMLElement, services: Services): { refresh(): vo
     const started = LESSONS.some((l) => progress.stars(l.id))
     const teacher = new Teacher(speaker)
     teacher.write(next
-      ? started ? `Здравей отново! Следващият урок е „${next.title}“.` : 'Здравей! Аз съм Топчо. Хайде да се научим да смятаме със сметало!'
-      : 'Браво! Всички уроци са готови. Избери любимия си и го повтори.')
+      ? started ? sayings.welcomeBack(next.title) : sayings.WELCOME
+      : sayings.ALL_DONE)
     const bead = (lesson: Lesson) => {
       const won = progress.stars(lesson.id)
       return el('button', {
         class: `lesson${won ? ' done' : ''}`,
-        'aria-label': won ? `${lesson.title}, ${stars(won)}` : lesson.title,
+        'aria-label': won ? `${lesson.title}, ${starCount(won)}` : lesson.title,
         click: () => openLesson(lesson),
       }, el('span', {}, lesson.title), won > 0 && el('span', { class: 'won' }, '★'.repeat(won) + '☆'.repeat(3 - won)))
     }
@@ -121,11 +117,8 @@ export function mountApp(root: HTMLElement, services: Services): { refresh(): vo
             el('button', { click: free }, 'Свободно сметало'))),
         el('div', { class: 'rods' }, ...CHAPTERS.map((chapter) =>
           el('section', { class: 'chapter' }, el('h2', {}, chapter.title),
-            el('div', { class: 'rod' }, ...chapter.lessons.map(bead))))),
-        !services.hasDeviceVoice() && el('p', { class: 'note' },
-          'За родителя: този браузър няма български глас, затова Топчо говори с вградения си глас. С Microsoft Edge ще звучи по-естествено.')),
+            el('div', { class: 'rod' }, ...chapter.lessons.map(bead)))))),
     )
-    atHome = true
   }
 
   function openLesson(lesson: Lesson): void {
@@ -265,13 +258,13 @@ export function mountApp(root: HTMLElement, services: Services): { refresh(): vo
       const end = new Teacher(speaker)
       open(bar(lesson.title), el('main', { class: 'finish' },
         el('h2', {}, 'Урокът е готов'),
-        el('p', { class: 'won', role: 'img', 'aria-label': stars(won) }, '★'.repeat(won) + '☆'.repeat(3 - won)),
+        el('p', { class: 'won', role: 'img', 'aria-label': starCount(won) }, '★'.repeat(won) + '☆'.repeat(3 - won)),
         end.element,
         el('div', { class: 'actions' },
           following && el('button', { class: 'primary', click: () => openLesson(following) }, 'Следващ урок'),
           el('button', { click: () => openLesson(lesson) }, 'Още веднъж'),
           el('button', { click: free }, 'Свободно сметало'))))
-      void end.say(`Браво! Печелиш ${stars(won)}. Верни от първия път: ${points} от ${all}.`)
+      void end.say(sayings.result(points, all, won))
     }
 
     document.addEventListener('keydown', (e) => {
@@ -301,9 +294,9 @@ export function mountApp(root: HTMLElement, services: Services): { refresh(): vo
       showing(false)
       const x = parse(a)
       const y = parse(b)
-      if (x === undefined || y === undefined) return void teacher.say('Напиши две числа от 0 до 999.')
+      if (x === undefined || y === undefined) return void teacher.say(sayings.NEED_NUMBERS)
       const problem = { start: x, terms: [op.value === '+' ? y : -y] }
-      if (total(problem) < 0) return void teacher.say('Първото число трябва да е по-голямо от второто.')
+      if (total(problem) < 0) return void teacher.say(sayings.NEED_BIGGER)
       showing(true)
       if (await teacher.solve(view, problem)) showing(false)
     }
@@ -314,9 +307,8 @@ export function mountApp(root: HTMLElement, services: Services): { refresh(): vo
           el('button', { click: () => { showing(false); void teacher.say(describeNumber(view.value)) } }, 'Кажи числото'),
           el('button', { click: () => { showing(false); speaker.stop(); view.show(fromNumber(0, 4)) } }, 'Изчисти'))),
       el('section', { class: 'board' }, view.element)))
-    void teacher.say('Мести топчетата, както искаш. Или напиши задача и ще ти покажа как се смята.')
+    void teacher.say(sayings.FREE_INTRO)
   }
 
   home()
-  return { refresh: () => { if (atHome) home() } }
 }

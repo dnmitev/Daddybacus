@@ -73,7 +73,6 @@ main.home { display: grid; gap: 26px; }
 .lesson:hover { filter: brightness(1.06); }
 .lesson:focus-visible { outline: none; box-shadow: inset 0 0 0 100px rgb(255 255 255 / .5); color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; }
 .lesson .won { font-size: 1.1rem; letter-spacing: 2px; }
-.note { max-width: 70ch; font-size: 1rem; }
 
 /* Lesson */
 .track { display: flex; flex: 1 1 160px; max-width: 420px; gap: 3px; }

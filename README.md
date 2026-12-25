@@ -19,7 +19,13 @@ npm run build     # makes dist/index.html
 
 ## The voice
 
-The app uses the device's Bulgarian voice when there is one. Microsoft Edge has natural Bulgarian voices, which need internet. Otherwise it uses a built-in voice (eSpeak NG): understandable and offline, but robotic.
+Topcho speaks with a natural Bulgarian voice recorded in advance (Piper's `bg_BG-dimitar-medium`, CC0), so it works offline in every browser. If the browser has a natural Bulgarian voice of its own, as Microsoft Edge does online, that one is used.
+
+The phrases come from the lessons themselves (`src/speech/phrases.ts`). After changing any text, `npm test` tells you if something is not recorded yet. To record again you need ffmpeg, `pip install piper-tts` and the [voice files](https://huggingface.co/rhasspy/piper-voices/tree/main/bg/bg_BG/dimitar/medium):
+
+```sh
+npm run record -- path/to/bg_BG-dimitar-medium.onnx
+```
 
 ## Develop
 
@@ -29,5 +35,3 @@ npm test          # or: npm run test:watch
 ```
 
 The code is written test first. `src/core` is the abacus, the move solver and Bulgarian numerals; `src/lessons` is the content, exercises and scoring; `src/speech` is the voices; `src/ui` is what you see. To change what Topcho says, edit `src/lessons/lessons.ts`.
-
-The build contains eSpeak NG, which is licensed under GPL-3.0. Keep that in mind if you distribute the built file.

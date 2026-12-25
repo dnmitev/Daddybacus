@@ -4,7 +4,7 @@ import { answerOf, isExercise, type Step } from './lessons'
 export interface Verdict { readonly correct: boolean; readonly text: string }
 export interface Score { readonly points: number; readonly total: number; readonly stars: 1 | 2 | 3 }
 
-const PRAISE = ['Браво!', 'Точно така!', 'Чудесно!', 'Вярно!', 'Страхотно!'] as const
+export const PRAISE = ['Браво!', 'Точно така!', 'Чудесно!', 'Вярно!', 'Страхотно!'] as const
 
 /** One walk through a lesson: which step we are on, what counts, and what to say. */
 export class Session {

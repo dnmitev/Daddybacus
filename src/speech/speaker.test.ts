@@ -1,19 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
-import { pickBulgarianVoice, splitSentences, SystemVoice } from './systemVoice'
+import { pickNaturalVoice, splitSentences, SystemVoice } from './systemVoice'
 import { Speaker, type Voice } from './speaker'
 
 const voice = (lang: string, name = lang, localService = true) => ({ lang, name, localService }) as SpeechSynthesisVoice
 
-describe('pickBulgarianVoice', () => {
-  it('finds Bulgarian in the forms browsers use and prefers natural voices', () => {
-    expect(pickBulgarianVoice([voice('en-US'), voice('bg_BG')])?.lang).toBe('bg_BG')
-    expect(pickBulgarianVoice([
-      voice('bg-BG', 'Microsoft Ivan'),
-      voice('bg-BG', 'Microsoft Kalina Online (Natural)', false),
-    ])?.name).toContain('Kalina')
+describe('pickNaturalVoice', () => {
+  it('finds natural Bulgarian voices in the forms browsers use', () => {
+    for (const v of [
+      voice('bg-BG', 'Microsoft Kalina Online (Natural) - Bulgarian (Bulgaria)', false),
+      voice('bg_BG', 'Daria (Enhanced)'),
+    ]) expect(pickNaturalVoice([voice('en-US'), voice('bg-BG', 'Microsoft Ivan'), v])).toBe(v)
+  })
+  it('skips plain device voices, because the recording sounds better', () => {
+    expect(pickNaturalVoice([voice('bg-BG', 'Microsoft Ivan'), voice('bg-BG', 'eSpeak Bulgarian')])).toBeUndefined()
   })
   it('never settles for another language', () => {
-    expect(pickBulgarianVoice([voice('ru-RU'), voice('en-US')])).toBeUndefined()
+    expect(pickNaturalVoice([voice('ru-RU', 'Svetlana (Natural)'), voice('en-US')])).toBeUndefined()
   })
 })
 
@@ -25,7 +27,7 @@ describe('SystemVoice', () => {
   const setup = (behave: (u: SpeechSynthesisUtterance) => void) => {
     const said: string[] = []
     const synth = {
-      getVoices: () => [voice('bg-BG')], cancel: vi.fn(),
+      getVoices: () => [voice('bg-BG', 'Kalina (Natural)')], cancel: vi.fn(),
       speak: (u: SpeechSynthesisUtterance) => { said.push(u.text); behave(u) },
     } as unknown as SpeechSynthesis
     const utter = (text: string) => ({ text }) as SpeechSynthesisUtterance
@@ -58,20 +60,20 @@ describe('Speaker', () => {
   const pause = async () => {}
 
   it('says maths in words with the first available voice', async () => {
-    const system = fake(), robot = fake()
-    expect(await new Speaker([system, robot], pause).say('3 + 4')).toBe(true)
+    const system = fake(), recorded = fake()
+    expect(await new Speaker([system, recorded], pause).say('3 + 4')).toBe(true)
     expect(system.said).toEqual(['три плюс четири'])
-    expect(robot.said).toEqual([])
+    expect(recorded.said).toEqual([])
   })
-  it('uses the built-in voice when the device has no Bulgarian', async () => {
-    const system = fake({ available: false }), robot = fake()
-    await new Speaker([system, robot], pause).say('Здравей')
-    expect(robot.said).toEqual(['Здравей'])
+  it('uses the next voice when the first is not available', async () => {
+    const system = fake({ available: false }), recorded = fake()
+    await new Speaker([system, recorded], pause).say('Здравей')
+    expect(recorded.said).toEqual(['Здравей'])
   })
   it('falls back when a voice fails', async () => {
-    const system = fake({ speak: async () => { throw new Error('network') } }), robot = fake()
-    await new Speaker([system, robot], pause).say('Здравей')
-    expect(robot.said).toEqual(['Здравей'])
+    const system = fake({ speak: async () => { throw new Error('network') } }), recorded = fake()
+    await new Speaker([system, recorded], pause).say('Здравей')
+    expect(recorded.said).toEqual(['Здравей'])
   })
   it('leaves reading time instead of speaking when muted or when all voices fail', async () => {
     const wait = vi.fn(async (_ms: number) => {})
@@ -96,12 +98,12 @@ describe('Speaker', () => {
   })
   it('does not let a stopped voice fall back to the next one', async () => {
     let fail = (_: Error) => {}
-    const system = fake({ speak: () => new Promise<void>((_, r) => { fail = r }) }), robot = fake()
-    const speaker = new Speaker([system, robot], pause)
+    const system = fake({ speak: () => new Promise<void>((_, r) => { fail = r }) }), recorded = fake()
+    const speaker = new Speaker([system, recorded], pause)
     const old = speaker.say('старо')
     speaker.stop()
     fail(new Error('interrupted'))
     expect(await old).toBe(false)
-    expect(robot.said).toEqual([])
+    expect(recorded.said).toEqual([])
   })
 })

@@ -42,7 +42,7 @@ const watch = (start: number, ...terms: number[]): Step =>
   ({ kind: 'watch', start, terms, text: `Гледай как се смята ${expression({ start, terms })}.` })
 const set = (target: number): Step => ({ kind: 'set', target, text: `Направи числото ${target}.` })
 const read = (value: number): Step => ({ kind: 'read', value, text: 'Кое число показва сметалото?' })
-const calc = (p: Problem): Step => ({ kind: 'calc', ...p, text: `Сметни ${expression(p)} със сметалото.` })
+const calc = (p: Problem): Step => ({ kind: 'calc', ...p, text: `Сметни със сметалото: ${expression(p)}.` })
 const mental = (p: Problem, flash = false): Step =>
   ({ kind: 'mental', ...p, flash, text: flash ? 'Слушай и смятай наум.' : `Колко е ${expression(p)}?` })
 
