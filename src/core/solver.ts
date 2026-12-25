@@ -14,10 +14,10 @@ export const PLACES = ['единиците', 'десетиците', 'стоти
 const UNITS = ['единица', 'десетица', 'стотица', 'хиляда'] as const
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
-const lowerBeads = (n: number) => (n === 1 ? '1 долно топче' : `${n} долни топчета`)
+const lowerBeads = (n: number) => (n === 1 ? '1 жълто топче' : `${n} жълти топчета`)
 
 function beads(sign: 1 | -1, heaven: boolean, earth: number): string {
-  const parts = [heaven && 'горното топче', earth > 0 && lowerBeads(earth)].filter(Boolean)
+  const parts = [heaven && 'червеното топче', earth > 0 && lowerBeads(earth)].filter(Boolean)
   return `${sign > 0 ? 'Добави' : 'Махни'} ${parts.join(' и ')}.`
 }
 
@@ -50,7 +50,7 @@ export function solve(start: number, amount: number, columns: number): Solution 
     }
     const friend = 5 - digit
     const why = sign > 0
-      ? `Не стигат долни топчета за ${digit}${where(column)}.`
+      ? `Не стигат жълти топчета за ${digit}${where(column)}.`
       : `Не можем да махнем ${lowerBeads(digit)}${where(column)}.`
     const intro = `${why} Малкият приятел на ${digit} е ${friend}.`
     if (sign > 0) {
