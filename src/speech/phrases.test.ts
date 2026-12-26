@@ -8,11 +8,20 @@ import * as sayings from '../lessons/sayings'
 import { Session } from '../lessons/session'
 import { recordings } from './phrases'
 import { clipKey, cutIntoClips } from './recordedVoice'
+import { splitSentences } from './systemVoice'
 
 const script = recordings()
 const keys = new Set(script.map(clipKey))
 const missing = new Set<string>()
-const mustSay = (text: string) => { if (!cutIntoClips(toSpeech(text), keys)) missing.add(text) }
+/** Sentences are cut one by one, and most come back thousands of times: checking each once is enough. */
+const checked = new Set<string>()
+const mustSay = (text: string) => {
+  for (const sentence of splitSentences(text)) {
+    if (checked.has(sentence)) continue
+    checked.add(sentence)
+    if (!cutIntoClips(toSpeech(sentence), keys)) missing.add(sentence)
+  }
+}
 const allSaid = () => { const list = [...missing].slice(0, 10); missing.clear(); expect(list).toEqual([]) }
 
 it('has no phrase twice and stays small enough to ship', () => {
