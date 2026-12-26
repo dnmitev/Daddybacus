@@ -1,0 +1,42 @@
+# Daddybacus: Сметалото на тати
+
+Spoken, interactive lessons in Bulgarian for learning mental arithmetic on a 1 + 4 bead abacus (soroban), made for a parent and a 7-year-old to use together.
+
+- 15 lessons: reading numbers, adding and subtracting, the friends of 5, the friends of 10, two-digit numbers, and finally calculating without the abacus.
+- Topcho, the red bead, says everything aloud. Move the beads by tap, swipe or keyboard.
+- Провери checks the answer. Покажи ми solves the exercise bead by bead and explains each move.
+- Свободно сметало is a free abacus that also solves any + or − problem with numbers up to 999.
+- The number on the abacus can be shown live while beads move ("Покажи числото"). It never appears where it would give the answer away.
+- Stars are kept in the browser's local storage. There is no server and nothing is sent anywhere by the app.
+
+## Use it
+
+```sh
+npm install
+npm run build     # makes dist/index.html
+```
+
+`dist/index.html` is one self-contained file: open it with a double click, or copy it to another computer. It works offline.
+
+## Publish
+
+Every push to `main` runs the tests and, if they pass, updates https://dnmitev.github.io/Daddybacus/. This needs one setting, once: Settings, Pages, Source: GitHub Actions.
+
+## The voice
+
+Topcho speaks with a natural Bulgarian voice recorded in advance (Piper's `bg_BG-dimitar-medium`, CC0), so it works offline in every browser. If the browser has a natural Bulgarian voice of its own, as Microsoft Edge does online, that one is used.
+
+The phrases come from the lessons themselves (`src/speech/phrases.ts`). After changing any text, `npm test` tells you if something is not recorded yet. To record again you need ffmpeg, `pip install piper-tts` and the [voice files](https://huggingface.co/rhasspy/piper-voices/tree/main/bg/bg_BG/dimitar/medium):
+
+```sh
+npm run record -- path/to/bg_BG-dimitar-medium.onnx
+```
+
+## Develop
+
+```sh
+npm run dev
+npm test          # or: npm run test:watch
+```
+
+The code is written test first. `src/core` is the abacus, the move solver and Bulgarian numerals; `src/lessons` is the content, exercises and scoring; `src/speech` is the voices; `src/ui` is what you see. To change what Topcho says, edit `src/lessons/lessons.ts`.

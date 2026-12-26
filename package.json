@@ -8,12 +8,13 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "record": "node scripts/record.mjs",
     "test:watch": "vitest"
   },
   "devDependencies": {
     "@fontsource-variable/sofia-sans": "^6.0.0",
+    "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
-    "text2wav": "^0.0.14",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",

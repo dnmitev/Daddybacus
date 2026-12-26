@@ -35,7 +35,23 @@ export function toSpeech(text: string): string {
     .replace(/\s*\+\s*/g, ' плюс ')
     .replace(/\s*−\s*/g, ' минус ')
     .replace(/\s*=\s*/g, ' е равно на ')
-    .replace(/(?<!\d)1(?= (?:единица|десетица|стотица|хиляда))/g, 'една')
+    .replace(/(?<!\d)1(?= (?:единица|десетица|стотица|хиляда|звезда))/g, 'една')
     .replace(/\d+/g, (digits) => numberToWords(Number(digits)))
     .trim()
+}
+
+const PLACE_NAMES = [['единица', 'единици'], ['десетица', 'десетици'], ['стотица', 'стотици'], ['хиляда', 'хиляди']] as const
+
+/** How a number looks on the abacus, in the words the lessons use. */
+export function describeNumber(n: number): string {
+  if (n === 0) return 'Това е 0: нито едно топче не се допира до гредата.'
+  if (n === 1) return 'Това е 1: 1 жълто топче.'
+  if (n < 5) return `Това е ${n}: ${n} жълти топчета.`
+  if (n === 5) return 'Това е 5: само червеното топче.'
+  if (n < 10) return `Това е ${n}: червеното топче е 5 и още ${n - 5}.`
+  const parts = [...String(n)].map(Number)
+    .map((digit, i, all) => digit && `${digit} ${PLACE_NAMES[all.length - 1 - i]![digit === 1 ? 0 : 1]}`)
+    .filter(Boolean)
+  const last = parts.pop()
+  return `Това е ${n}: ${parts.length ? `${parts.join(', ')} и ${last}` : last}.`
 }
