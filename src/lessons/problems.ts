@@ -17,7 +17,13 @@ export interface ProblemSpec {
   allow: readonly Technique[]
 }
 
-export function pickProblems(spec: ProblemSpec, count: number, rng: Rng): Problem[] {
+const pools = new Map<string, readonly Problem[]>()
+
+/** Everything that fits the spec. Remembered, because two-digit lessons try thousands of pairs. */
+function allProblems(spec: ProblemSpec): readonly Problem[] {
+  const key = JSON.stringify(spec)
+  const known = pools.get(key)
+  if (known) return known
   const pool: Problem[] = []
   const columns = String(spec.max).length
   for (let start = spec.start[0]; start <= spec.start[1]; start++) {
@@ -30,6 +36,12 @@ export function pickProblems(spec: ProblemSpec, count: number, rng: Rng): Proble
       }
     }
   }
+  pools.set(key, pool)
+  return pool
+}
+
+export function pickProblems(spec: ProblemSpec, count: number, rng: Rng): Problem[] {
+  const pool = [...allProblems(spec)]
   if (pool.length < count) throw new Error(`only ${pool.length} problems for ${JSON.stringify(spec)}`)
   for (let i = 0; i < count; i++) {
     const j = i + Math.floor(rng() * (pool.length - i))
