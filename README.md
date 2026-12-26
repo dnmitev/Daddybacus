@@ -7,16 +7,22 @@ Spoken, interactive lessons in Bulgarian for learning mental arithmetic on a 1 +
 - Провери checks the answer. Покажи ми solves the exercise bead by bead and explains each move.
 - Свободно сметало is a free abacus that also solves any + or − problem with numbers up to 999.
 - The number on the abacus can be shown live while beads move ("Покажи числото"). It never appears where it would give the answer away.
+- It can be installed on a phone or tablet and then works offline.
 - Stars are kept in the browser's local storage. There is no server and nothing is sent anywhere by the app.
 
 ## Use it
 
 ```sh
 npm install
-npm run build     # makes dist/index.html
+npm run build        # makes dist/index.html
+npm run build:site   # makes dist-site, the version for the web
 ```
 
 `dist/index.html` is one self-contained file: open it with a double click, or copy it to another computer. It works offline.
+
+## Install on a phone or tablet
+
+Open https://dnmitev.github.io/Daddybacus/ and wait a moment for the voice to download. Android and desktop browsers: press „Инсталирай приложението“ on the first screen, or use the browser menu. iPhone and iPad: Share, then Add to Home Screen. After that it works without internet. Updates download by themselves and appear the next time the app is opened; the voice is downloaded again only when it changes.
 
 ## Publish
 

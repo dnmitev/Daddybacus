@@ -71,6 +71,19 @@ describe('home', () => {
     await press('Продължи')
     expect($('h1')!.textContent).toBe(LESSONS[1]!.title)
   })
+  it('offers installing only while the browser allows it', async () => {
+    const installer = { available: false, onChange: () => {}, install: vi.fn(async () => {}) }
+    mountApp(root, { speaker, progress, rng: seeded(7), installer })
+    const install = () => button('Инсталирай приложението')
+    expect(install()).toBeFalsy()
+    installer.available = true
+    installer.onChange()
+    await press('Инсталирай приложението')
+    expect(installer.install).toHaveBeenCalled()
+    installer.available = false
+    installer.onChange()
+    expect(install()).toBeFalsy()
+  })
   it('remembers that the sound is off', async () => {
     await press('Спри звука')
     expect(speaker.muted).toBe(true)

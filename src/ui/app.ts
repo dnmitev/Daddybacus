@@ -16,6 +16,8 @@ export interface Services {
   speaker: { muted: boolean; say(text: string): Promise<boolean>; stop(): void }
   progress: Progress
   rng: Rng
+  /** Present where the app can be put on the home screen. */
+  installer?: { readonly available: boolean; onChange: () => void; install(): Promise<void> }
 }
 
 /** Topcho and his words. Whatever is written is also said. */
@@ -123,6 +125,11 @@ export function mountApp(root: HTMLElement, services: Services): void {
     teacher.write(next
       ? started ? sayings.welcomeBack(next.title) : sayings.WELCOME
       : sayings.ALL_DONE)
+    const { installer } = services
+    const install = el('button', { click: () => void installer?.install() }, 'Инсталирай приложението')
+    const offer = () => { install.hidden = !installer?.available }
+    if (installer) installer.onChange = offer
+    offer()
     const bead = (lesson: Lesson) => {
       const won = progress.stars(lesson.id)
       return el('button', {
@@ -137,7 +144,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
         el('section', { class: 'hello' }, teacher.element,
           el('div', { class: 'actions' },
             next && el('button', { class: 'primary', click: () => openLesson(next) }, started ? 'Продължи' : 'Започни'),
-            el('button', { click: free }, 'Свободно сметало'))),
+            el('button', { click: free }, 'Свободно сметало'), install)),
         el('div', { class: 'rods' }, ...CHAPTERS.map((chapter) =>
           el('section', { class: 'chapter' }, el('h2', {}, chapter.title),
             el('div', { class: 'rod' }, ...chapter.lessons.map(bead)))))),

@@ -7,11 +7,19 @@ const BREATH = 220
 export class AudioClipPlayer implements ClipPlayer {
   private context: AudioContext | undefined
   private source: AudioBufferSourceNode | undefined
-  private bytes: Uint8Array | undefined
-  private readonly decoded = new Map<string, Promise<AudioBuffer>>()
+  private bytes: Promise<Uint8Array> | undefined
+  private readonly decoded = new Map<string, AudioBuffer>()
 
-  /** `recording` is a data: address, so that the app stays a single file. */
-  constructor(private readonly index: ClipIndex, private readonly recording: string) {}
+  constructor(private readonly index: ClipIndex, private readonly load: () => Promise<Uint8Array>) {}
+
+  /** Fetches the recording ahead of the first word. A failed download is tried again next time. */
+  prepare(): Promise<Uint8Array> {
+    this.bytes ??= this.load().catch((error: unknown) => {
+      this.bytes = undefined
+      throw error
+    })
+    return this.bytes
+  }
 
   has(key: string): boolean { return Object.hasOwn(this.index, key) }
 
@@ -45,12 +53,11 @@ export class AudioClipPlayer implements ClipPlayer {
 
   private cancel = () => {}
 
-  private decode(context: AudioContext, key: string): Promise<AudioBuffer> {
+  private async decode(context: AudioContext, key: string): Promise<AudioBuffer> {
     let result = this.decoded.get(key)
     if (!result) {
-      this.bytes ??= Uint8Array.from(atob(this.recording.slice(this.recording.indexOf(',') + 1)), (c) => c.charCodeAt(0))
       const [offset, length] = this.index[key]!
-      result = context.decodeAudioData(this.bytes.slice(offset, offset + length).buffer)
+      result = await context.decodeAudioData((await this.prepare()).slice(offset, offset + length).buffer as ArrayBuffer)
       this.decoded.set(key, result)
     }
     return result
