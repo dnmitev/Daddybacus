@@ -32,12 +32,12 @@ Every push to `main` runs the tests and, if they pass, updates https://dnmitev.g
 
 ## The voice
 
-Topcho speaks with a natural Bulgarian voice recorded in advance (Piper's `bg_BG-dimitar-medium`, CC0), so it works offline in every browser. If the browser has a natural Bulgarian voice of its own, as Microsoft Edge does online, that one is used.
+Topcho speaks with a cheerful female voice, recorded in advance with [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (OpenRAIL-M licence), so it works offline in every browser. **The voice is machine generated**, and the app says so. The browser's own natural Bulgarian voice is used only when the recording cannot load.
 
-The phrases come from the lessons themselves (`src/speech/phrases.ts`). After changing any text, `npm test` tells you if something is not recorded yet. To record what is missing you need ffmpeg, `pip install piper-tts` and the [voice files](https://huggingface.co/rhasspy/piper-voices/tree/main/bg/bg_BG/dimitar/medium):
+The phrases come from the lessons themselves (`src/speech/phrases.ts`), and `src/speech/stress.ts` says where the stress falls in every word. After changing any text, `npm test` tells you if a word or a recording is missing. To record what is missing you need ffmpeg, `pip install supertonic pyworld "setuptools<80"` and a folder with the [model files](https://huggingface.co/Supertone/supertonic-3):
 
 ```sh
-npm run record -- path/to/bg_BG-dimitar-medium.onnx
+npm run record -- path/to/supertonic-3
 ```
 
 ## Develop

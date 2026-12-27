@@ -116,6 +116,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
         el('div', { class: 'rods' }, ...CHAPTERS.map((chapter) =>
           el('section', { class: 'chapter' }, el('h2', {}, chapter.title),
             el('div', { class: 'rod' }, ...chapter.lessons.map(bead)))))),
+      el('footer', {}, 'Гласът на Топчо е създаден от компютър.'),
     )
   }
 

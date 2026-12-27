@@ -130,6 +130,8 @@ form button { grid-column: 1 / -1; }
 .abacus .bead.hint[aria-pressed='false'].earth path, .abacus .bead.hint[aria-pressed='true'].heaven path { --nudge: -7px; }
 @keyframes nudge { to { transform: translateY(var(--nudge, 7px)); } }
 
+footer { margin-top: 26px; text-align: center; font-size: 1rem; }
+
 /* Games */
 .pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
 .game { display: grid; grid-template-rows: 1fr auto; gap: 0; padding: 0; overflow: hidden; border-radius: 18px; }

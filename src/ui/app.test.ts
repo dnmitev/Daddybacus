@@ -87,6 +87,9 @@ describe('home', () => {
     installer.onChange()
     expect(install()).toBeFalsy()
   })
+  it('tells that the voice is made by a computer', () => {
+    expect($('footer')!.textContent).toBe('Гласът на Топчо е създаден от компютър.')
+  })
   it('remembers that the sound is off', async () => {
     await press('Спри звука')
     expect(speaker.muted).toBe(true)

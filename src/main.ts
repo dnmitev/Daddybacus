@@ -15,11 +15,11 @@ function storage(): Storage | undefined {
 }
 
 const clips = new AudioClipPlayer(clipIndex as unknown as ClipIndex, loadRecording)
-// A natural voice of the browser knows whole sentences best; otherwise our own recording, which always works.
+// Topcho always sounds the same, with the right stress. The browser's voice is only for when the recording cannot load.
 const speaker = new Speaker(
   [
-    new SystemVoice('speechSynthesis' in window ? window.speechSynthesis : undefined),
     new RecordedVoice(clips, clips),
+    new SystemVoice('speechSynthesis' in window ? window.speechSynthesis : undefined),
   ],
   (ms) => new Promise((done) => setTimeout(done, ms)),
 )
