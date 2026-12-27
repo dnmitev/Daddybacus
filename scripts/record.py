@@ -55,14 +55,19 @@ def record(text: str) -> tuple[bytes, float]:
 
 
 if __name__ == "__main__":
-    script, model, out = sys.argv[1:]
+    script, model, out, *options = sys.argv[1:]
     phrases = json.loads(Path(script).read_text())
     index, packed, seconds = {}, bytearray(), 0.0
+    if "--all" not in options and Path(out, "voice.json").exists():
+        needed = {p["key"] for p in phrases}
+        index = {k: v for k, v in json.loads(Path(out, "voice.json").read_text()).items() if k in needed}
+        packed += Path(out, "voice.mp3").read_bytes()
+        phrases = [p for p in phrases if p["key"] not in index]
     with ProcessPoolExecutor(os.cpu_count(), initializer=start, initargs=(model,)) as pool:
-        for phrase, (data, length) in zip(phrases, pool.map(record, [p["text"] for p in phrases], chunksize=16)):
+        for phrase, (data, length) in zip(phrases, pool.map(record, [p["text"] for p in phrases], chunksize=4)):
             index[phrase["key"]] = [len(packed), len(data)]
             packed += data
             seconds += length
     Path(out, "voice.mp3").write_bytes(packed)
     Path(out, "voice.json").write_text(json.dumps(index, ensure_ascii=False, indent=0) + "\n")
-    print(f"{len(index)} clips, {seconds / 60:.1f} minutes, {len(packed) / 1e6:.1f} MB")
+    print(f"{len(phrases)} new clips ({seconds / 60:.1f} minutes), {len(index)} in all, {len(packed) / 1e6:.1f} MB")

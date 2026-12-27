@@ -9,10 +9,13 @@ export class Progress {
   /** In lessons the number is off at first, because it does the reading for the child. */
   private readonly number: Record<Place, boolean> = { free: true, lesson: false }
 
+  private met = 0
+
   constructor(private readonly store: Store | undefined) {
     try {
-      const data = JSON.parse(store?.getItem(KEY) ?? '{}') as { stars?: Record<string, unknown>; muted?: unknown; number?: Partial<Record<Place, unknown>> }
+      const data = JSON.parse(store?.getItem(KEY) ?? '{}') as { stars?: Record<string, unknown>; muted?: unknown; friends?: unknown; number?: Partial<Record<Place, unknown>> }
       this.isMuted = data.muted === true
+      if (Number.isInteger(data.friends)) this.met = Math.max(0, data.friends as number)
       for (const place of ['free', 'lesson'] as const) {
         const saved = data.number?.[place]
         if (typeof saved === 'boolean') this.number[place] = saved
@@ -29,6 +32,16 @@ export class Progress {
     this.save()
   }
 
+  /** How many of Topcho's friends have come. */
+  get friends(): number { return this.met }
+  /** Lets the next friend in and tells which one, or undefined when all are here. */
+  meetFriend(all: number): number | undefined {
+    if (this.met >= all) return undefined
+    this.met++
+    this.save()
+    return this.met - 1
+  }
+
   get muted(): boolean { return this.isMuted }
   set muted(value: boolean) {
     this.isMuted = value
@@ -43,7 +56,7 @@ export class Progress {
 
   private save(): void {
     try {
-      this.store?.setItem(KEY, JSON.stringify({ stars: Object.fromEntries(this.best), muted: this.isMuted, number: this.number }))
+      this.store?.setItem(KEY, JSON.stringify({ stars: Object.fromEntries(this.best), muted: this.isMuted, number: this.number, friends: this.met }))
     } catch { /* storage is full or blocked: keep going in memory */ }
   }
 }

@@ -1,4 +1,5 @@
-import { fromNumber, isActive, moveBead, rodDigit, toNumber, toggleBead, type Abacus, type Bead } from '../core/abacus'
+import { fromNumber, isActive, moveBead, rodDigit, toNumber, toggleBead, type Abacus, type Bead, type Delta } from '../core/abacus'
+import { touched } from '../core/guide'
 import { PLACES } from '../core/solver'
 import type { Part } from '../lessons/lessons'
 import { svg } from './dom'
@@ -20,6 +21,8 @@ export class AbacusView {
   readonly element: SVGElement
   /** Called whenever the beads may have changed, by hand or by the teacher. */
   onShow: () => void = () => {}
+  /** Called only when the child has moved a bead. */
+  onMove: () => void = () => {}
   private abacus: Abacus
   private locked = false
   private readonly beads = new Map<string, SVGElement>()
@@ -71,6 +74,11 @@ export class AbacusView {
     this.draw()
   }
   get isGhost(): boolean { return this.element.classList.contains('ghost') }
+  /** Marks the beads to push next. */
+  hint(delta?: Delta): void {
+    const marked = delta ? touched(this.abacus, delta).map((bead) => `${delta.column}:${bead}`) : []
+    for (const [key, bead] of this.beads) bead.classList.toggle('hint', marked.includes(key))
+  }
   point(part: Part | undefined): void {
     if (part) this.element.setAttribute('data-point', part)
     else this.element.removeAttribute('data-point')
@@ -92,6 +100,7 @@ export class AbacusView {
     const change = (next: Abacus) => {
       if (this.locked || next === this.abacus) return
       this.show(next)
+      this.onMove()
     }
     const node = svg('g', {
       class: `bead ${kind}`, role: 'button', tabindex: '0', 'data-part': kind,

@@ -13,6 +13,7 @@ export class Session {
   private mistakes = 0
   private revealed = false
   private solved = false
+  private helped = false
 
   constructor(readonly steps: readonly Step[], private readonly columns: number) {}
 
@@ -32,7 +33,7 @@ export class Session {
     if (!isExercise(step)) throw new Error('nothing to check')
     const expected = answerOf(step)
     if (answer === expected) {
-      if (!this.solved && !this.revealed && this.mistakes === 0) this.points++
+      if (!this.solved && !this.revealed && !this.helped && this.mistakes === 0) this.points++
       this.solved = true
       const praise = PRAISE[this.index % PRAISE.length]!
       return { correct: true, text: 'terms' in step ? `${praise} Отговорът е ${expected}.` : praise }
@@ -40,18 +41,21 @@ export class Session {
     this.mistakes++
     const byHand = step.kind === 'set' || step.kind === 'calc'
     const seen = byHand ? `Сметалото показва ${answer}.` : `Не е ${answer}.`
-    const help = this.mistakes > 1 ? 'Опитай пак или натисни „Покажи ми“.' : 'Опитай пак.'
+    const help = this.mistakes > 1 ? `Опитай пак или натисни „${byHand ? 'Помогни ми' : 'Покажи ми'}“.` : 'Опитай пак.'
     return { correct: false, text: [seen, this.wrongPlace(answer, expected), help].filter(Boolean).join(' ') }
   }
 
   /** The child asked to see the answer: fine, but no point for this one. */
   reveal(): void { this.revealed = true }
 
+  /** The child asked for the next move: she still answers herself, but it was not without help. */
+  help(): void { this.helped = true }
+
   next(): void {
     if (!this.canContinue) throw new Error('solve the exercise first')
     this.index++
     this.mistakes = 0
-    this.revealed = this.solved = false
+    this.revealed = this.solved = this.helped = false
   }
 
   get score(): Score {

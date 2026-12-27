@@ -7,6 +7,8 @@ Spoken, interactive lessons in Bulgarian for learning mental arithmetic on a 1 +
 - Провери checks the answer. Покажи ми solves the exercise bead by bead and explains each move.
 - Свободно сметало is a free abacus that also solves any + or − problem with numbers up to 999.
 - The number on the abacus can be shown live while beads move ("Покажи числото"). It never appears where it would give the answer away.
+- Three games with the abacus: feed a hungry bead, fly a rocket to the Moon, pop the balloon with the friend of 5 or 10. Each finished game brings one of Topcho's 12 friends.
+- „Помогни ми“ explains one move at a time, shows which beads to push and waits for the child to do it, in the games and in the lessons.
 - It can be installed on a phone or tablet and then works offline.
 - Stars are kept in the browser's local storage. There is no server and nothing is sent anywhere by the app.
 
@@ -32,7 +34,7 @@ Every push to `main` runs the tests and, if they pass, updates https://dnmitev.g
 
 Topcho speaks with a natural Bulgarian voice recorded in advance (Piper's `bg_BG-dimitar-medium`, CC0), so it works offline in every browser. If the browser has a natural Bulgarian voice of its own, as Microsoft Edge does online, that one is used.
 
-The phrases come from the lessons themselves (`src/speech/phrases.ts`). After changing any text, `npm test` tells you if something is not recorded yet. To record again you need ffmpeg, `pip install piper-tts` and the [voice files](https://huggingface.co/rhasspy/piper-voices/tree/main/bg/bg_BG/dimitar/medium):
+The phrases come from the lessons themselves (`src/speech/phrases.ts`). After changing any text, `npm test` tells you if something is not recorded yet. To record what is missing you need ffmpeg, `pip install piper-tts` and the [voice files](https://huggingface.co/rhasspy/piper-voices/tree/main/bg/bg_BG/dimitar/medium):
 
 ```sh
 npm run record -- path/to/bg_BG-dimitar-medium.onnx
@@ -45,4 +47,4 @@ npm run dev
 npm test          # or: npm run test:watch
 ```
 
-The code is written test first. `src/core` is the abacus, the move solver and Bulgarian numerals; `src/lessons` is the content, exercises and scoring; `src/speech` is the voices; `src/ui` is what you see. To change what Topcho says, edit `src/lessons/lessons.ts`.
+The code is written test first. `src/core` is the abacus, the move solver and Bulgarian numerals; `src/lessons` is the content, exercises and scoring; `src/games` is the games; `src/speech` is the voices; `src/ui` is what you see. To change what Topcho says, edit `src/lessons/lessons.ts`.
