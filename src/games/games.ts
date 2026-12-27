@@ -128,7 +128,7 @@ export const GAMES: readonly Game[] = [
 ]
 
 type FriendRound = Extract<Round, { kind: 'friend' }>
-export const friendSum = ({ whole, number }: FriendRound): string => `${number} и ${whole - number} правят ${whole}.`
+export const friendSum = ({ whole, number }: Pick<FriendRound, 'whole' | 'number'>): string => `${number} и ${whole - number} правят ${whole}.`
 
 /** First a way to find out, then the answer. */
 export function friendHelp(round: FriendRound, asked: number): string {

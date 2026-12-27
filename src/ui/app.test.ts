@@ -1,6 +1,8 @@
+import { toNumber } from '../core/abacus'
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seeded } from '../core/random'
+import { explain } from '../core/explain'
 import { solve } from '../core/solver'
 import { LESSONS } from '../lessons/lessons'
 import { Progress } from '../lessons/progress'
@@ -20,7 +22,7 @@ let progress: Progress
 const settle = async () => { for (let i = 0; i < 80; i++) await Promise.resolve() }
 const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)
 const button = (name: string) =>
-  [...root.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === name && !b.hidden)
+  [...root.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === name && !b.closest('[hidden]'))
 const press = async (name: string) => {
   const b = button(name)
   if (!b) throw new Error(`no button „${name}“ in: ${[...root.querySelectorAll('button')].map((x) => x.textContent).join(' | ')}`)
@@ -45,7 +47,7 @@ const show = (n: number, columns: number) => {
 }
 const type = async (n: number) => { for (const d of String(n)) await press(d) }
 const open = async (id: string) => { await press(LESSONS.find((l) => l.id === id)!.title) }
-const skipTalk = async () => { while (button('Напред') && !button('Провери')) await press('Напред') }
+const skipTalk = async () => { while (!button('Провери')) await press(button('Нататък') ? 'Нататък' : 'Напред') }
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="app"></div>'
@@ -131,15 +133,16 @@ describe('lesson', () => {
     expect(button('Напред')).toBeFalsy()
   })
 
-  it('shows how to get the answer, move by move, and lets the child redo it', async () => {
+  it('explains the whole way to the answer, and lets the child redo it', async () => {
     await open('five-add')
     await skipTalk()
     const [a, b] = /(\d) \+ (\d)/.exec($('.task')!.textContent!)!.slice(1).map(Number) as [number, number]
     expect(shown()).toBe(a)
     said.length = 0
-    await press('Покажи ми')
+    await press('Защо?')
+    await press('Пусни наведнъж')
     expect(shown()).toBe(a + b)
-    for (const move of solve(a, b, 1).moves) expect(said).toContain(move.text)
+    expect(said).toEqual(explain(a, b, 1).map((s) => s.text))
     expect(button('Напред')).toBeTruthy()
     await press('Отначало')
     expect(shown()).toBe(a)
@@ -190,6 +193,7 @@ describe('lesson', () => {
     ])
     expect($('.abacus')!.getAttribute('aria-label')).not.toMatch(/\d/)
     await press('Покажи ми')
+    await press('Пусни наведнъж')
     expect($('.abacus')!.classList.contains('ghost')).toBe(false)
     expect(shown()).toBe(step.terms.reduce((a, b) => a + b, step.start))
   })
@@ -199,6 +203,7 @@ describe('lesson', () => {
     await open('five-add')
     speaker.say = (t) => { said.push(t); return new Promise((r) => { finish = r }) }
     while (!bubble().startsWith('Гледай')) await press('Напред')
+    await press('Пусни наведнъж')
     await press('Всички уроци')
     const count = said.length
     finish(false)
@@ -222,6 +227,7 @@ describe('live number', () => {
     $<HTMLInputElement>('[name="a"]')!.value = '47'
     $<HTMLInputElement>('[name="b"]')!.value = '38'
     $('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); await settle()
+    await press('Пусни наведнъж')
     expect(live()).toContain('85')
   })
   it('can be hidden, and that is remembered', async () => {
@@ -277,6 +283,7 @@ describe('free play', () => {
     await press('Свободно сметало')
     field('a', '47'); field('b', '38')
     await ask()
+    await press('Пусни наведнъж')
     expect(shown()).toBe(85)
     expect(bubble()).toBe('47 + 38 = 85')
   })
@@ -285,6 +292,7 @@ describe('free play', () => {
     field('a', '47'); field('b', '38')
     speaker.say = () => new Promise(() => {})
     await ask()
+    await press('Пусни наведнъж')
     click(3, 'heaven')
     expect(shown()).toBeLessThan(5000) // the teacher is showing: hands off
     expect(button('Чуй пак')).toBeFalsy()
@@ -347,6 +355,88 @@ describe('step-by-step help', () => {
     await press('Помогни ми')
     await press('Провери')
     expect(hinted()).toEqual([])
+  })
+})
+
+describe('explanations with a pause', () => {
+  const sum = () => $('.walk .sum')!.textContent
+  const toWatch = async (id: string) => { await open(id); while (!bubble().startsWith('Гледай')) await press('Напред') }
+
+  it('waits after every thought until the child asks for the next one, and can go back', async () => {
+    await toWatch('ten-add') // 9 + 1
+    const stages = explain(9, 1, 2)
+    expect(shown()).toBe(9)
+    for (const stage of stages.slice(0, 5)) {
+      await press('Нататък')
+      expect(bubble()).toBe(stage.text)
+      expect(shown()).toBe(toNumber(stage.show))
+      expect(button('Напред')).toBeFalsy()
+    }
+    expect(sum()).toBe('9 + 1 = 9 − 9 + 10')
+    expect($('.walk .sum .on')!.textContent).toBe('+ 10')
+    expect(root.querySelectorAll('.walk .full')).toHaveLength(1)
+    expect(root.querySelectorAll('.walk .change')).toHaveLength(9)
+    expect(root.querySelectorAll('.bead.mark')).toHaveLength(1)
+    await press('Назад')
+    expect(bubble()).toBe(stages[3]!.text)
+    expect(shown()).toBe(0)
+    while (button('Нататък')) await press('Нататък')
+    expect(shown()).toBe(10)
+    expect(button('Напред')).toBeTruthy()
+    await press('Гледай пак')
+    expect(shown()).toBe(9)
+    expect(button('Нататък')).toBeTruthy()
+  })
+  it('goes on by itself when asked, even if the sound is switched off meanwhile', async () => {
+    await toWatch('ten-add')
+    speaker.say = async (t) => { said.push(t); return false }
+    await press('Пусни наведнъж')
+    expect(shown()).toBe(10)
+    expect(button('Напред')).toBeTruthy()
+  })
+  it('can stop while running', async () => {
+    await toWatch('ten-add')
+    let finish = (_: boolean) => {}
+    speaker.say = (t) => { said.push(t); return new Promise((r) => { finish = r }) }
+    await press('Пусни наведнъж')
+    const now = bubble()
+    await press('Спри')
+    finish(true); await settle()
+    expect(bubble()).toBe(now)
+    expect(button('Нататък')).toBeTruthy()
+  })
+  it('says why in the rocket game, then gives the beads back to the child', async () => {
+    await press('Ракета до Луната')
+    await press('С големи приятели')
+    const task = $('.scene .task')!.textContent!
+    const before = shown()
+    await press('Защо?')
+    expect(button('Провери')).toBeFalsy()
+    await press('Нататък'); await press('Нататък')
+    expect(sum()).toContain('=')
+    await press('Сега аз!')
+    expect($('.scene .task')!.textContent).toBe(task)
+    expect(shown()).toBe(before)
+    expect(button('Провери')).toBeTruthy()
+    click(1, 0)
+    expect(shown()).not.toBe(before)
+    expect(root.querySelectorAll('.bead.mark')).toHaveLength(0)
+  })
+  it('teaches the change from a coin, with coins to look at', async () => {
+    await open('coin')
+    expect($('.shop')).toBeTruthy()
+    expect($<HTMLElement>('.abacus')!.closest<HTMLElement>('.board')!.classList.contains('shopping')).toBe(true)
+    await skipTalk()
+    const price = Number(/Струва (\d+)/.exec(bubble())![1])
+    expect(root.querySelectorAll('.shop .change')).toHaveLength(0)
+    await type(10 - price)
+    await press('Провери')
+    expect(root.querySelectorAll('.shop .change')).toHaveLength(10 - price)
+    expect(button('Напред')).toBeTruthy()
+    await press('Напред')
+    await press('Покажи ми')
+    expect(bubble()).toMatch(/^\d и \d правят 10\.$/)
+    expect(button('Напред')).toBeTruthy()
   })
 })
 

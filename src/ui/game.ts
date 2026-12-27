@@ -1,9 +1,11 @@
 import type { Goal } from '../core/guide'
 import { FRIENDS } from '../games/friends'
+import { dots } from './dots'
+import { Walk } from './walk'
 import { ofPlace } from '../core/bulgarian'
 import { friendHelp, friendSum, ROUNDS, unit, type Game, type Level, type Round } from '../games/games'
 import * as talk from '../games/sayings'
-import { expression, total } from '../lessons/problems'
+import { expression, stagesOf, total } from '../lessons/problems'
 import type { Place } from '../lessons/progress'
 import { PRAISE, wrongPlace } from '../lessons/session'
 import { AbacusView } from './abacusView'
@@ -170,7 +172,7 @@ function playLevel(shell: Shell, game: Game, level: Level): void {
   const praise = () => PRAISE[index % PRAISE.length]!
 
   if (game.id === 'balloons') {
-    const dots = svg('svg', { class: 'dots', 'aria-hidden': 'true' })
+    const circles = el('div', { class: 'circles' })
     const sky = el('div', { class: 'balloons' })
     let asked = 0
     const helpButton = el('button', { click: () => {
@@ -183,13 +185,8 @@ function playLevel(shell: Shell, game: Game, level: Level): void {
       helpButton.hidden = false
       const round = rounds[index]!
       if (round.kind !== 'friend') return
-      dots.setAttribute('viewBox', `0 0 220 ${round.whole / unit(round.whole) * 8.8}`)
       const one = unit(round.whole)
-      const circles = round.whole / one
-      dots.replaceChildren(...Array.from({ length: circles }, (_, i) =>
-        svg('circle', { cx: `${22 + (i % 5) * 44}`, cy: `${22 + Math.floor(i / 5) * 44}`, r: '17', class: i < round.number / one ? 'full' : 'empty' })),
-      ...(one > 1 ? Array.from({ length: circles }, (_, i) =>
-        svg('text', { x: `${22 + (i % 5) * 44}`, y: `${27 + Math.floor(i / 5) * 44}`, class: i < round.number / one ? 'worth' : 'worth missing' }, String(one))) : []))
+      circles.replaceChildren(dots(round.whole / one, round.number / one, one, 'empty'))
       sky.classList.toggle('wide', one > 1)
       sky.replaceChildren(...round.options.map((n, i) =>
         el('button', { class: 'balloon', 'data-number': String(n), 'aria-label': `Балон ${n}`, click: (e) => pop(n, e.currentTarget as HTMLButtonElement) },
@@ -208,11 +205,11 @@ function playLevel(shell: Shell, game: Game, level: Level): void {
       button.classList.add('popped')
       button.disabled = true
       helpButton.hidden = true
-      for (const dot of dots.querySelectorAll('.empty')) dot.setAttribute('class', 'joined')
+      for (const dot of circles.querySelectorAll('.empty')) dot.setAttribute('class', 'joined')
       void won(`${praise()} ${friendSum(round)}`, signal, show)
     }
     const signal = shell.open(shell.bar(game.title, track), el('main', { class: 'play air' },
-      el('section', { class: 'side' }, dots, teacher.element, el('div', { class: 'actions' }, helpButton)), sky))
+      el('section', { class: 'side' }, circles, teacher.element, el('div', { class: 'actions' }, helpButton)), sky))
     show()
     return
   }
@@ -220,6 +217,25 @@ function playLevel(shell: Shell, game: Game, level: Level): void {
   const view = new AbacusView(level.columns)
   const coach = new Coach(view, teacher, services.chime)
   const live = shell.liveNumber(view, 'lesson')
+  const walk = new Walk(view, teacher)
+  const mine = el('button', { click: () => {
+    explaining(false)
+    show()
+  } }, 'Сега аз!')
+  const explaining = (on: boolean) => {
+    if (!on) walk.end()
+    mine.hidden = !on
+    scene.element.hidden = on
+    actions.hidden = on
+    view.lock(on)
+  }
+  const why = () => {
+    const round = rounds[index]!
+    if (round.kind !== 'calc') return
+    coach.stop()
+    explaining(true)
+    walk.begin(stagesOf(round, level.columns), () => {})
+  }
   const guests = progressGuests(services.progress.friends)
   const scene = game.id === 'feed' ? feedScene(guests) : game.id === 'treasure' ? chestScene(level.columns) : rocketScene()
   const updateNumber = view.onShow
@@ -265,10 +281,12 @@ function playLevel(shell: Shell, game: Game, level: Level): void {
   const actions = el('div', { class: 'actions' },
     el('button', { class: 'primary', click: check }, 'Провери'),
     el('button', { click: () => void coach.help(goal()) }, 'Помогни ми'),
+    game.id === 'rocket' && el('button', { click: why }, 'Защо?'),
     el('button', { click: reset }, 'Отначало'))
+  mine.hidden = true
   const signal = shell.open(shell.bar(game.title, track), el('main', { class: 'play' },
-    el('section', { class: 'side' }, scene.element, teacher.element),
-    el('section', { class: 'board' }, view.element, live.element), actions))
+    el('section', { class: 'side' }, scene.element, walk.picture, teacher.element),
+    el('section', { class: 'board' }, view.element, live.element), actions, el('div', { class: 'explaining' }, walk.buttons, mine)))
   show()
 }
 
