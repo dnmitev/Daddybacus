@@ -70,6 +70,21 @@ export function recordings(): string[] {
   for (const start of ['Имаме', 'Искаме да добавим', 'Искаме да махнем', 'Добавяме', 'Махаме', 'И добавяме', 'И махаме',
     'Все едно добавихме', 'Все едно махнахме', 'Връщаме рестото, добавяме', 'Връщаме рестото, махаме']) add(`${start},`)
 
+  // Multiplying and dividing: the tables whole, everything bigger from pieces.
+  for (const a of upTo(9).slice(1)) for (const b of upTo(9).slice(1)) {
+    add(`${a} · ${b} = ${a * b}.`)
+    if (a > 1 && b > 1) add(`${a * b} : ${b} = ${a}.`)
+  }
+  for (const n of upTo(9).slice(1)) for (const place of [1, 10, 100, 1000]) {
+    add(`${n * place} ${n * place === 1 ? 'път' : 'пъти'} по,`)
+    if (n > 1 && place === 1) add(`Имаме ${n} чинии. Раздай ги поравно в ${n} чинии.`)
+    if (n > 1 && place < 1000) add(`Във всяка има ${n * place} ябълки.`)
+    if (place < 1000) add(`${n * place} ·,`)
+  }
+  for (const text of ['ябълки.', '·,', 'делено на,', 'означава,', 'Слагаме,', 'Още,', 'Стават,', 'Остават,', 'Остава 1. Не остава нищо.', 'Махнахме,',
+    'Делим на,', 'Затова,', 'Събираме,', 'е повече от,', 'Искаме да сметнем,', 'Затова отговорът е 0. Когато умножаваме с 0, винаги става 0.',
+    sayings.TOO_BIG_PRODUCT, sayings.NO_ZERO, talk.APPLES_LEFT, talk.APPLES_SHORT, ...([1, 10, 100] as const).map(talk.tryOne)]) add(text)
+
   // A comma asks the voice to keep its tone up, because more follows.
   for (const start of ['Направи числото', 'Сметни със сметалото', 'Колко е', 'Гледай как се смята', 'Отговорът е',
     'Сметалото показва', 'Не е', 'Верни от първия път', 'Искам ябълки. Точно', 'Кодът е', 'Сандъкът се отвори! Числото е', 'Това е', 'плюс', 'минус', 'е равно на']) add(`${start},`)

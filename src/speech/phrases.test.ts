@@ -2,12 +2,13 @@ import { expect, it } from 'vitest'
 import { describeNumber, toSpeech } from '../core/bulgarian'
 import { seeded } from '../core/random'
 import { explain } from '../core/explain'
+import { explainDivision, explainTimes } from '../core/groups'
 import { solve } from '../core/solver'
 import { answerOf, isExercise, LESSONS } from '../lessons/lessons'
 import { expression } from '../lessons/problems'
 import * as sayings from '../lessons/sayings'
 import { Session } from '../lessons/session'
-import { friendHelp, friendSum, GAMES } from '../games/games'
+import { friendHelp, friendSum, GAMES, picnicAnswer, picnicTask } from '../games/games'
 import * as talk from '../games/sayings'
 import { recordings } from './phrases'
 import { clipKey, cutIntoClips } from './recordedVoice'
@@ -29,7 +30,7 @@ const allSaid = () => { const list = [...missing].slice(0, 10); missing.clear();
 
 it('has no phrase twice and stays small enough to ship', () => {
   expect(keys.size).toBe(script.length)
-  expect(script.length).toBeLessThan(1700)
+  expect(script.length).toBeLessThan(2000)
 })
 it('covers everything in the lessons, with right and wrong answers', () => {
   for (const lesson of LESSONS) for (let seed = 0; seed < 60; seed++) {
@@ -61,6 +62,12 @@ it('covers every round of the games, with wrong answers', () => {
       if (round.kind === 'feed') mustSay(talk.wants(round.target))
       else if (round.kind === 'code') { mustSay(talk.code(round.parts)); mustSay(talk.opened(round.target)) }
       else if (round.kind === 'friend') { mustSay(talk.askFriend(round.number, round.whole)); mustSay(friendSum(round)); mustSay(friendHelp(round, 0)); mustSay(friendHelp(round, 1)) }
+      else if (round.kind === 'times' || round.kind === 'share') {
+        mustSay(round.kind === 'times' ? talk.countPlates(round.plates, round.each) : talk.shareOut(round.apples, round.plates))
+        mustSay(`${picnicTask(round)} = ${picnicAnswer(round)}.`); mustSay(talk.tryOne(round.unit))
+        const stages = round.kind === 'times' ? explainTimes(round.plates, round.each, level.columns) : explainDivision(round.apples, round.plates, level.columns)
+        for (const s of stages) mustSay(s.text)
+      }
       else { mustSay(`Сметни със сметалото: ${expression(round)}.`); for (const m of solve(round.start, round.terms[0]!, level.columns).moves) mustSay(m.text); for (const s of explain(round.start, round.terms[0]!, level.columns)) mustSay(s.text) }
     }
   }
@@ -80,10 +87,16 @@ it('covers solving any problem typed in free play', () => {
       mustSay(`${expression({ start: a, terms: [t] })} = ${a + t}`)
     }
   }
+  const pairs = Array.from({ length: 1300 }, (_, i) => [i % 100, Math.floor(i / 100)] as const)
+  for (let i = 0; i < 3000; i++) pairs.push([Math.floor(10 ** (rng() * 4)), Math.floor(10 ** (rng() * 4))])
+  for (const [a, b] of pairs) {
+    if (a * b <= 9999) for (const s of explainTimes(a, b, 4)) mustSay(s.text)
+    if (b) for (const s of explainDivision(a, b, 4)) mustSay(s.text)
+  }
   allSaid()
 })
 it('covers greetings and results', () => {
-  for (const text of [sayings.WELCOME, sayings.ALL_DONE, sayings.FREE_INTRO, sayings.NEED_NUMBERS, sayings.NEED_BIGGER, sayings.TOO_BIG]) mustSay(text)
+  for (const text of [sayings.WELCOME, sayings.ALL_DONE, sayings.FREE_INTRO, sayings.NEED_NUMBERS, sayings.NEED_BIGGER, sayings.TOO_BIG, sayings.TOO_BIG_PRODUCT, sayings.NO_ZERO, talk.APPLES_LEFT, talk.APPLES_SHORT]) mustSay(text)
   for (const l of LESSONS) mustSay(sayings.welcomeBack(l.title))
   for (let all = 1; all <= 12; all++) for (let good = 0; good <= all; good++) mustSay(sayings.result(good, all, good === all ? 3 : 1))
   mustSay(sayings.result(4, 6, 2))

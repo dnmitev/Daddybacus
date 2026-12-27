@@ -1,3 +1,4 @@
+import { explainDivision, explainTimes } from '../core/groups'
 import { fromNumber } from '../core/abacus'
 import { describeNumber, numberToWords } from '../core/bulgarian'
 import type { Rng } from '../core/random'
@@ -333,7 +334,8 @@ export function mountApp(root: HTMLElement, services: Services): void {
       el('input', { name, 'aria-label': label, inputmode: 'numeric', autocomplete: 'off', maxlength: '4' })
     const a = number('a', 'Първо число')
     const b = number('b', 'Второ число')
-    const op = el('select', { name: 'op', 'aria-label': 'Действие' }, el('option', { value: '+' }, '+'), el('option', { value: '−' }, '−'))
+    const op = el('select', { name: 'op', 'aria-label': 'Действие' }, el('option', { value: '+' }, '+'), el('option', { value: '−' }, '−'),
+      el('option', { value: '·' }, '·'), el('option', { value: ':' }, ':'))
     const parse = (input: HTMLInputElement) => (/^\d{1,4}$/.test(input.value.trim()) ? Number(input.value) : undefined)
 
     const walk = new Walk(view, teacher)
@@ -346,6 +348,13 @@ export function mountApp(root: HTMLElement, services: Services): void {
       const x = parse(a)
       const y = parse(b)
       if (x === undefined || y === undefined) return void teacher.say(sayings.NEED_NUMBERS)
+      if (op.value === '·' || op.value === ':') {
+        if (op.value === ':' && y === 0) return void teacher.say(sayings.NO_ZERO)
+        if (op.value === '·' && x * y > 9999) return void teacher.say(sayings.TOO_BIG_PRODUCT)
+        showing(true)
+        walk.begin((op.value === '·' ? explainTimes : explainDivision)(x, y, view.columns), () => view.lock(false))
+        return
+      }
       const problem = { start: x, terms: [op.value === '+' ? y : -y] }
       if (total(problem) < 0) return void teacher.say(sayings.NEED_BIGGER)
       if (total(problem) > 9999) return void teacher.say(sayings.TOO_BIG)

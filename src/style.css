@@ -54,6 +54,7 @@ button.quiet { min-height: 44px; padding: 6px 12px; background: none; text-decor
 .talking .smile { animation: talk .32s infinite alternate; }
 @keyframes talk { from { transform: scaleY(.2); } to { transform: scaleY(1.15); } }
 .words { flex: 1; }
+.bubble span { white-space: nowrap; }
 .bubble { background: var(--paper); border-radius: 18px 18px 18px 4px; padding: 14px 18px; font-size: 1.25rem; line-height: 1.3; text-wrap: pretty; }
 
 /* Home: the lessons are beads on an abacus */
@@ -152,7 +153,7 @@ footer { margin-top: 26px; text-align: center; font-size: 1rem; }
 .toy text { font-size: 38px; }
 
 /* Games */
-.pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
 .game { display: grid; grid-template-rows: 1fr auto; gap: 0; padding: 0; overflow: hidden; border-radius: 18px; }
 .game > span:last-child { padding: 12px 10px; font-size: 1.15rem; line-height: 1.1; }
 .art { display: flex; align-items: center; justify-content: center; gap: 6px; height: 130px; padding: 10px; background: #ffe9a8; }
@@ -215,6 +216,22 @@ footer { margin-top: 26px; text-align: center; font-size: 1rem; }
 .dots .worth { font-size: 14px; font-weight: 800; text-anchor: middle; fill: #fff; }
 .dots .worth.missing { fill: var(--ink); }
 .balloons.wide .balloon b { font-size: 2.3rem; inset-block-start: 29%; }
+/* Picnic */
+.game-picnic .art, .cover-picnic .art, .picnic { background: #a9d640; }
+.scene.picnic { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 16px; height: 230px; padding: 14px 18px; }
+.ask { display: grid; gap: 10px; justify-items: center; }
+.ask .task { font-size: 2.8rem; white-space: nowrap; }
+.left { display: flex; align-items: center; gap: 6px; padding: 2px 14px; border-radius: 12px; background: var(--paper); font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.left .apple { width: 26px; }
+.dishes { height: 100%; display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 4px 8px; }
+.dish { width: 100%; height: 100%; }
+.dish .pale { opacity: .38; }
+.dish text { font-size: 10px; font-weight: 800; text-anchor: middle; fill: #fff; }
+.walk .rows { width: min(100%, calc(150px * var(--shape))); height: auto; max-height: 150px; }
+.rows .full { fill: var(--red); }
+.rows .change { fill: var(--yellow); }
+.rows .empty { fill: rgb(255 255 255 / .35); stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 5; }
+
 .eating .smile { animation: talk .2s infinite alternate; }
 .sky { min-height: 230px; background-color: var(--ink); color: #fff;
   background-image: radial-gradient(circle at 12% 22%, #fff 2px, transparent 3px), radial-gradient(circle at 34% 12%, #fff 1.5px, transparent 2.5px), radial-gradient(circle at 24% 84%, #fff 1.5px, transparent 2.5px), radial-gradient(circle at 70% 88%, #fff 2px, transparent 3px), radial-gradient(circle at 46% 62%, #fff 1.5px, transparent 2.5px); }
@@ -278,6 +295,17 @@ footer { margin-top: 26px; text-align: center; font-size: 1rem; }
   .note { padding: 6px 12px; font-size: 1.2rem; line-height: 1.25; }
   .dial { width: 24px; font-size: 1.3rem; }
   .balloons.wide .balloon b { font-size: 1.5rem; }
+  .choose { gap: 8px; }
+  .choose button { min-height: 52px; padding: 8px 12px; font-size: 1.05rem; }
+  .cover .art { height: 150px; }
+  .cover .art svg { height: 104px; }
+  .cover .art.cave .chest { height: 134px; }
+  .game-picnic { grid-column: 1 / -1; }
+  .scene.picnic { height: 146px; padding: 8px 12px; gap: 10px; }
+  .ask .task { font-size: 1.9rem; }
+  .left { font-size: 1.25rem; padding: 2px 10px; }
+  .left .apple { width: 20px; }
+  .walk .rows { width: min(100%, calc(100px * var(--shape))); max-height: 100px; }
   .art { height: 92px; padding: 6px; gap: 2px; }
   .art svg { height: 50px; }
   .art .apple { height: 22px; }

@@ -28,3 +28,11 @@ export const WRONG_BEAD = 'Опа, друго топче беше. Натисн�
 export const newFriend = (name: string): string => `Дойде нов приятел! Казва се ${name}.`
 export const hello = (name: string): string => `Здравей! Аз съм ${name}.`
 export const ALL_FRIENDS = 'Браво! Всички приятели вече са тук.'
+
+/** What one apple in the picture stands for. */
+export type Unit = 1 | 10 | 100
+export const countPlates = (plates: number, each: number): string => `Имаме ${plates} чинии. Във всяка има ${each} ябълки. Колко е ${plates} · ${each}?`
+export const shareOut = (apples: number, plates: number): string => `Имаме ${apples} ябълки. Раздай ги поравно в ${plates} чинии. Колко е ${apples} : ${plates}?`
+export const tryOne = (unit: Unit): string => `Сложи по ${unit} във всяка чиния. После добавяй, докато ябълките свършат.`
+export const APPLES_LEFT = 'Още има ябълки. Раздай и тях поравно.'
+export const APPLES_SHORT = 'Ябълките не стигат за всички чинии. Махни няколко топчета.'

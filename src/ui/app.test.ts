@@ -287,6 +287,14 @@ describe('free play', () => {
     expect(shown()).toBe(85)
     expect(bubble()).toBe('47 + 38 = 85')
   })
+  it.each([['23', '·', '4', 92, '23 · 4 = 92'], ['97', ':', '4', 24, '97 : 4 = 24. Остава 1.']])('explains %s %s %s', async (a, op, b, answer, end) => {
+    await press('Свободно сметало')
+    field('a', a); field('b', b); $<HTMLSelectElement>('[name="op"]')!.value = op
+    await ask()
+    await press('Пусни наведнъж')
+    expect(shown()).toBe(answer)
+    expect(bubble()).toBe(end)
+  })
   it('never leaves the beads stuck when a solution is interrupted', async () => {
     await press('Свободно сметало')
     field('a', '47'); field('b', '38')
@@ -303,12 +311,12 @@ describe('free play', () => {
     expect(shown()).toBe(before + 5000)
     expect(button('Чуй пак')).toBeTruthy()
   })
-  it.each([['3', '−', '5'], ['', '+', '5'], ['9999', '+', '5']])('explains why it cannot solve %s %s %s', async (a, op, b) => {
+  it.each([['3', '−', '5'], ['', '+', '5'], ['9999', '+', '5'], ['100', '·', '100'], ['5', ':', '0']])('explains why it cannot solve %s %s %s', async (a, op, b) => {
     await press('Свободно сметало')
     field('a', a); field('b', b)
     root.querySelector<HTMLSelectElement>('[name="op"]')!.value = op
     await ask()
-    expect(bubble()).toMatch(/по-голямо|от 0 до 9999|не се побира/)
+    expect(bubble()).toMatch(/по-голямо|от 0 до 9999|не се побира|не може да се дели/)
     expect(said.at(-1)).toBe(bubble())
   })
 })
@@ -501,6 +509,51 @@ describe('games', () => {
     await press('Помогни ми')
     await press('Помогни ми')
     $(`.balloon[data-number="${1000 - number}"]`)!.click(); await settle()
+    expect($('.track')!.getAttribute('aria-valuenow')).toBe('1')
+  })
+  it('multiplies at the picnic: the apples light up as they are counted', async () => {
+    await play('picnic', 0)
+    for (let i = 0; i < ROUNDS; i++) {
+      const [plates, each] = task().split(' · ').map(Number) as [number, number]
+      expect(root.querySelectorAll('.dish')).toHaveLength(plates)
+      expect(root.querySelectorAll('.dish .pale')).toHaveLength(plates * each)
+      if (i === 0) {
+        await press('Помогни ми')
+        expect(root.querySelector('.hint')).toBeTruthy()
+        await press('Защо?')
+        expect(bubble()).toBe(`${plates} · ${each} означава ${plates} пъти по ${each}.`)
+        await press('Нататък')
+        expect(root.querySelectorAll('.rows .full')).toHaveLength(each)
+        await press('Сега аз!')
+        show(1, 2); await press('Провери')
+        expect(bubble()).toContain('Опитай пак')
+      }
+      show(each, 2)
+      expect(root.querySelectorAll('.dish .item:not(.pale)')).toHaveLength(each)
+      show(plates * each, 2); await press('Провери')
+      expect(said.some((t) => t.includes(`${plates} · ${each} = ${plates * each}.`))).toBe(true)
+    }
+    expect(root.textContent).toContain('Играта свърши')
+  })
+  it('divides at the picnic: every plate gets what the abacus shows, and the rest is counted', async () => {
+    await play('picnic', 2)
+    const [apples, plates] = task().split(' : ').map(Number) as [number, number]
+    const left = () => Number($('.left')!.textContent)
+    expect(left()).toBe(apples)
+    show(1, 2)
+    expect(left()).toBe(apples - plates)
+    expect(root.querySelectorAll('.dish .item')).toHaveLength(plates)
+    await press('Провери')
+    expect(bubble()).toBe(talk.APPLES_LEFT)
+    show(apples / plates + 1, 2); await press('Провери')
+    expect(bubble()).toBe(talk.APPLES_SHORT)
+    await press('Помогни ми')
+    expect(bubble()).toBe(talk.tryOne(1))
+    await press('Помогни ми')
+    expect(root.querySelector('.hint')).toBeTruthy()
+    show(apples / plates, 2)
+    expect(left()).toBe(0)
+    await press('Провери')
     expect($('.track')!.getAttribute('aria-valuenow')).toBe('1')
   })
   it('says whether there are too few or too many apples, and stays', async () => {

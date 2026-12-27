@@ -1,7 +1,7 @@
 import type { Stage } from '../core/explain'
 import type { AbacusView } from './abacusView'
 import { el } from './dom'
-import { dots } from './dots'
+import { dots, rows } from './dots'
 import type { Teacher } from './teacher'
 
 /** An explanation that stops after every thought and waits for „Нататък“. */
@@ -81,10 +81,11 @@ export class Walk {
     })
   }
 
-  private draw({ sum, pay }: Stage): void {
+  private draw({ sum, pay, groups }: Stage): void {
     this.picture.replaceChildren(
       ...(sum ? [el('p', { class: 'sum' }, el('span', {}, sum.left), ...(sum.parts.length ? [' = '] : []),
         ...sum.parts.flatMap((part, i) => [i ? ' ' : '', el('span', { class: i === sum.on ? 'on' : '' }, part)]))] : []),
-      ...(pay ? [dots(pay.coin, pay.price, pay.unit, 'change')] : []))
+      ...(pay ? [dots(pay.coin, pay.price, pay.unit, 'change')] : []),
+      ...(groups ? [rows(groups)] : []))
   }
 }
