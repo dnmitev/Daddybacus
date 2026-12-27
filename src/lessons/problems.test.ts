@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from '../core/random'
 import { solve } from '../core/solver'
-import { chains, pickProblems, type ProblemSpec } from './problems'
+import { bigProblems, chains, pickProblems, type ProblemSpec } from './problems'
 
 const five: ProblemSpec = { op: '+', start: [1, 4], amount: [1, 4], max: 9, focus: 'five', allow: [] }
 
@@ -28,6 +28,23 @@ describe('pickProblems', () => {
   it('is repeatable with the same seed and says so when there is nothing to pick', () => {
     expect(pickProblems(five, 4, seeded(9))).toEqual(pickProblems(five, 4, seeded(9)))
     expect(() => pickProblems({ ...five, max: 1 }, 1, seeded(1))).toThrow()
+  })
+})
+
+describe('bigProblems', () => {
+  it.each([['+', false], ['+', true], ['-', false], ['-', true]] as const)('%s, carrying: %s', (op, carry) => {
+    for (const p of bigProblems({ op, columns: 4, parts: 2, carry }, 40, seeded(1))) {
+      const amount = p.terms[0]!
+      expect(Math.sign(amount)).toBe(op === '+' ? 1 : -1)
+      expect(p.start).toBeGreaterThanOrEqual(1000)
+      expect([...String(Math.abs(amount))].filter((d) => d !== '0')).toHaveLength(2)
+      const carries = solve(p.start, amount, 4).techniques.filter((t) => t.startsWith('ten')).length
+      expect(carries).toBe(carry ? 1 : 0)
+    }
+  })
+  it('never repeats a problem', () => {
+    const list = bigProblems({ op: '+', columns: 3, parts: 1, carry: false }, 6, seeded(2)).map((p) => `${p.start}${p.terms}`)
+    expect(new Set(list).size).toBe(6)
   })
 })
 

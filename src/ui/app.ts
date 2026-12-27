@@ -299,7 +299,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
     const a = number('a', 'Първо число')
     const b = number('b', 'Второ число')
     const op = el('select', { name: 'op', 'aria-label': 'Действие' }, el('option', { value: '+' }, '+'), el('option', { value: '−' }, '−'))
-    const parse = (input: HTMLInputElement) => (/^\d{1,3}$/.test(input.value.trim()) ? Number(input.value) : undefined)
+    const parse = (input: HTMLInputElement) => (/^\d{1,4}$/.test(input.value.trim()) ? Number(input.value) : undefined)
 
     const showing = (on: boolean) => {
       view.lock(on)
@@ -312,6 +312,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
       if (x === undefined || y === undefined) return void teacher.say(sayings.NEED_NUMBERS)
       const problem = { start: x, terms: [op.value === '+' ? y : -y] }
       if (total(problem) < 0) return void teacher.say(sayings.NEED_BIGGER)
+      if (total(problem) > 9999) return void teacher.say(sayings.TOO_BIG)
       showing(true)
       if (await teacher.solve(view, problem)) showing(false)
     }

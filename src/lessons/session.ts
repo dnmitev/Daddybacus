@@ -42,7 +42,7 @@ export class Session {
     const byHand = step.kind === 'set' || step.kind === 'calc'
     const seen = byHand ? `Сметалото показва ${answer}.` : `Не е ${answer}.`
     const help = this.mistakes > 1 ? `Опитай пак или натисни „${byHand ? 'Помогни ми' : 'Покажи ми'}“.` : 'Опитай пак.'
-    return { correct: false, text: [seen, this.wrongPlace(answer, expected), help].filter(Boolean).join(' ') }
+    return { correct: false, text: [seen, wrongPlace(answer, expected, this.columns), help].filter(Boolean).join(' ') }
   }
 
   /** The child asked to see the answer: fine, but no point for this one. */
@@ -63,13 +63,14 @@ export class Session {
     const share = total ? this.points / total : 1
     return { points: this.points, total, stars: share >= 0.9 ? 3 : share >= 0.6 ? 2 : 1 }
   }
+}
 
-  private wrongPlace(answer: number, expected: number): string {
-    if (this.columns === 1) return ''
-    const digit = (n: number, place: number) => Math.floor(n / 10 ** place) % 10
-    for (let place = this.columns - 1; place >= 0; place--) {
-      if (digit(answer, place) !== digit(expected, place)) return `Провери ${PLACES[place]}.`
-    }
-    return ''
+/** Names the highest rod that is not right yet. */
+export function wrongPlace(answer: number, expected: number, columns: number): string {
+  if (columns === 1) return ''
+  const digit = (n: number, place: number) => Math.floor(n / 10 ** place) % 10
+  for (let place = columns - 1; place >= 0; place--) {
+    if (digit(answer, place) !== digit(expected, place)) return `Провери ${PLACES[place]}.`
   }
+  return ''
 }

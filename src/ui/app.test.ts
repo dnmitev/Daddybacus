@@ -292,12 +292,12 @@ describe('free play', () => {
     expect(shown()).toBe(before + 5000)
     expect(button('Чуй пак')).toBeTruthy()
   })
-  it.each([['3', '−', '5'], ['', '+', '5'], ['1000', '+', '5']])('explains why it cannot solve %s %s %s', async (a, op, b) => {
+  it.each([['3', '−', '5'], ['', '+', '5'], ['9999', '+', '5']])('explains why it cannot solve %s %s %s', async (a, op, b) => {
     await press('Свободно сметало')
     field('a', a); field('b', b)
     root.querySelector<HTMLSelectElement>('[name="op"]')!.value = op
     await ask()
-    expect(bubble()).toMatch(/по-голямо|от 0 до 999/)
+    expect(bubble()).toMatch(/по-голямо|от 0 до 9999|не се побира/)
     expect(said.at(-1)).toBe(bubble())
   })
 })
@@ -377,6 +377,38 @@ describe('games', () => {
     await play('feed', 2)
     show(213, 3)
     expect(['crate', 'basket', 'apple'].map((c) => root.querySelectorAll(`.plate .${c}`).length)).toEqual([2, 1, 3])
+  })
+  it('opens the treasure with a code told by places, its dials following the beads', async () => {
+    await play('treasure', 2)
+    for (let i = 0; i < ROUNDS; i++) {
+      const worth: Record<string, number> = { единиц: 1, десетиц: 10, стотиц: 100, хиляд: 1000 }
+      const code = [...root.querySelectorAll('.note li')].reduce((sum, li) => {
+        const [, n, word] = /^(\d) ([а-я]+)[аи]$/.exec(li.textContent!)!
+        return sum + Number(n) * worth[word!]!
+      }, 0)
+      if (i === 0) {
+        show(code === 1000 ? 2000 : 1000, 4); await press('Провери')
+        expect(bubble()).toContain('Провери ')
+      }
+      show(code, 4)
+      expect([...root.querySelectorAll('.dial')].map((d) => d.textContent).join('')).toBe(String(code).padStart(4, '0'))
+      await press('Провери')
+    }
+    expect(root.textContent).toContain('Играта свърши')
+  })
+  it('delivers thousands of apples by truck', async () => {
+    await play('feed', 3)
+    show(2130, 4)
+    expect(['truck', 'crate', 'basket', 'apple'].map((c) => root.querySelectorAll(`.plate .${c}`).length)).toEqual([2, 1, 3, 0])
+  })
+  it('asks how much is missing to 1000', async () => {
+    await play('balloons', 4)
+    const number = Number(/Имаме (\d+)/.exec(bubble())![1])
+    expect(root.querySelectorAll('.dots .full')).toHaveLength(number / 100)
+    await press('Помогни ми')
+    await press('Помогни ми')
+    $(`.balloon[data-number="${1000 - number}"]`)!.click(); await settle()
+    expect($('.track')!.getAttribute('aria-valuenow')).toBe('1')
   })
   it('says whether there are too few or too many apples, and stays', async () => {
     await play('feed')

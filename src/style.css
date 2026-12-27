@@ -131,7 +131,7 @@ form button { grid-column: 1 / -1; }
 @keyframes nudge { to { transform: translateY(var(--nudge, 7px)); } }
 
 /* Games */
-.pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
 .game { display: grid; grid-template-rows: 1fr auto; gap: 0; padding: 0; overflow: hidden; border-radius: 18px; }
 .game > span:last-child { padding: 12px 10px; font-size: 1.15rem; line-height: 1.1; }
 .art { display: flex; align-items: center; justify-content: center; gap: 6px; height: 130px; padding: 10px; background: #ffe9a8; }
@@ -140,7 +140,7 @@ form button { grid-column: 1 / -1; }
 .art.night { background: var(--ink); justify-content: space-around; }
 .art.night .rocket { height: 62px; transform: rotate(-14deg); }
 
-.game-balloons .art, .cover.balloons .art { background: #bfe6ff; }
+.game-balloons .art, .cover-balloons .art { background: #bfe6ff; }
 .pals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .pals > * { width: 78px; min-height: 0; padding: 4px; border-radius: 12px; background: none; }
 .pal { display: block; width: 100%; overflow: visible; }
@@ -172,6 +172,28 @@ form button { grid-column: 1 / -1; }
 .plate .crate { height: 38px; }
 .plate text { font-size: 21px; font-weight: 800; text-anchor: middle; fill: #fff; }
 .plate.eaten svg { transform: translate(-170px, -10px) scale(.2); opacity: 0; }
+/* Up to 36 things must fit when there are thousands */
+.plate .truck { height: 38px; }
+.plate.many { gap: 2px; }
+.plate.many svg { height: 20px; }
+.plate.many .basket { height: 22px; }
+.plate.many .crate, .plate.many .truck { height: 24px; }
+.cave { background: #3b2a55; }
+.art.cave .chest { height: 104px; }
+.cover .art.cave .chest { height: 190px; }
+.scene.cave { display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 14px; min-height: 230px; padding: 14px 18px; }
+.note { list-style: none; margin: 0; padding: 10px 16px; border-radius: 6px; background: #ffe9a8; font-size: 1.5rem; font-weight: 700; line-height: 1.35; }
+.box { position: relative; }
+.chest { display: block; width: 100%; overflow: visible; }
+.dials { position: absolute; left: 0; right: 0; bottom: 13%; display: flex; justify-content: center; gap: 4px; }
+.dial { width: 32px; border-radius: 6px; background: #fff; color: var(--ink); text-align: center; font-size: 1.7rem; line-height: 1.25; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chest .gold { opacity: 0; }
+.chest .lid { transform-origin: 8px 58px; transition: transform .6s cubic-bezier(.3, 1.4, .6, 1); }
+.box.open .lid { transform: translateY(-26px) rotate(-9deg); }
+.box.open .gold { opacity: 1; }
+.dots .worth { font-size: 14px; font-weight: 800; text-anchor: middle; fill: #fff; }
+.dots .worth.missing { fill: var(--ink); }
+.balloons.wide .balloon b { font-size: 2.3rem; inset-block-start: 29%; }
 .eating .smile { animation: talk .2s infinite alternate; }
 .sky { min-height: 230px; background-color: var(--ink); color: #fff;
   background-image: radial-gradient(circle at 12% 22%, #fff 2px, transparent 3px), radial-gradient(circle at 34% 12%, #fff 1.5px, transparent 2.5px), radial-gradient(circle at 24% 84%, #fff 1.5px, transparent 2.5px), radial-gradient(circle at 70% 88%, #fff 2px, transparent 3px), radial-gradient(circle at 46% 62%, #fff 1.5px, transparent 2.5px); }
@@ -229,7 +251,12 @@ form button { grid-column: 1 / -1; }
   .talk { gap: 10px; }
   .task { font-size: 2.6rem; }
   .topcho { width: 84px; }
-  .pick { gap: 8px; }
+  .pick { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .art.cave .chest { height: 78px; max-width: none; }
+  .scene.cave { grid-template-columns: minmax(0, 1fr) 136px; height: 146px; min-height: 0; padding: 8px 12px; }
+  .note { padding: 6px 12px; font-size: 1.2rem; line-height: 1.25; }
+  .dial { width: 24px; font-size: 1.3rem; }
+  .balloons.wide .balloon b { font-size: 1.5rem; }
   .art { height: 92px; padding: 6px; gap: 2px; }
   .art svg { height: 50px; }
   .art .apple { height: 22px; }
@@ -246,6 +273,9 @@ form button { grid-column: 1 / -1; }
   .plate svg { height: 21px; }
   .plate .basket { height: 24px; }
   .plate .crate { height: 26px; }
+  .plate.many svg { height: 15px; }
+  .plate.many .basket { height: 16px; }
+  .plate.many .crate, .plate.many .truck { height: 17px; }
   .sky .rocket { width: 78px; }
   .sky .moon { width: 80px; }
   .balloons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -261,6 +291,8 @@ form button { grid-column: 1 / -1; }
   .plate svg { height: 17px; }
   .plate .basket { height: 19px; }
   .plate .crate { height: 20px; }
+  .plate.many svg { height: 12px; }
+  .plate.many .basket, .plate.many .crate, .plate.many .truck { height: 14px; }
   .play .actions button { padding: 8px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {

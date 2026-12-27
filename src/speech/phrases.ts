@@ -4,7 +4,7 @@ import { solve } from '../core/solver'
 import { isExercise, LESSONS } from '../lessons/lessons'
 import * as sayings from '../lessons/sayings'
 import { FRIENDS } from '../games/friends'
-import { friendHelp, friendSum, GAMES } from '../games/games'
+import { friendHelp, friendSum, GAMES, unit } from '../games/games'
 import * as talk from '../games/sayings'
 import { PRAISE } from '../lessons/session'
 import { clipKey } from './recordedVoice'
@@ -31,14 +31,15 @@ export function recordings(): string[] {
   for (const praise of PRAISE) add(praise)
   for (const place of ['единиците', 'десетиците', 'стотиците', 'хилядите']) add(`Провери ${place}.`)
   add('Опитай пак. Опитай пак или натисни „Покажи ми“. Опитай пак или натисни „Помогни ми“.')
-  for (const text of [sayings.WELCOME, sayings.ALL_DONE, sayings.FREE_INTRO, sayings.NEED_NUMBERS, sayings.NEED_BIGGER]) add(text)
+  for (const text of [sayings.WELCOME, sayings.ALL_DONE, sayings.FREE_INTRO, sayings.NEED_NUMBERS, sayings.NEED_BIGGER, sayings.TOO_BIG]) add(text)
   for (const stars of [1, 2, 3]) add(`Печелиш ${sayings.starCount(stars)}.`)
 
   for (const game of GAMES) add(game.intro)
-  for (const text of [talk.IF_HARD, talk.TOO_FEW, talk.TOO_MANY, talk.TASTY, talk.FLYING, talk.LANDED, talk.OTHER_BALLOON,
+  for (const text of [talk.IF_HARD, talk.TOO_FEW, talk.TOO_MANY, talk.TASTY, talk.FLYING, talk.LANDED, talk.NOT_YET, talk.OTHER_BALLOON,
     talk.DONE, talk.AGAIN, talk.WRONG_BEAD, talk.ALL_FRIENDS]) add(text)
   for (const { name } of FRIENDS) add(`${talk.newFriend(name)} ${talk.hello(name)}`)
-  for (const whole of [5, 10] as const) for (const number of upTo(whole - 1).slice(1)) {
+  for (const whole of [5, 10, 100, 1000] as const) for (const n of upTo(Math.min(whole, 10) - 1).slice(1)) {
+    const number = n * unit(whole)
     const round = { kind: 'friend', whole, number, options: [] } as const
     add(`${talk.askFriend(number, whole)} ${friendSum(round)} ${friendHelp(round, 0)} ${friendHelp(round, 1)}`)
   }
@@ -55,7 +56,7 @@ export function recordings(): string[] {
 
   // A comma asks the voice to keep its tone up, because more follows.
   for (const start of ['Направи числото', 'Сметни със сметалото', 'Колко е', 'Гледай как се смята', 'Отговорът е',
-    'Сметалото показва', 'Не е', 'Верни от първия път', 'Искам ябълки. Точно', 'Това е', 'плюс', 'минус', 'е равно на']) add(`${start},`)
+    'Сметалото показва', 'Не е', 'Верни от първия път', 'Искам ябълки. Точно', 'Кодът е', 'Сандъкът се отвори! Числото е', 'Това е', 'плюс', 'минус', 'е равно на']) add(`${start},`)
   for (const n of upTo(99)) {
     for (const piece of [`${n}.`, `Това е ${n},`, `${n} +,`, `${n} −,`, `${n} =,`, `+ ${n}.`, `− ${n}.`]) add(piece)
   }

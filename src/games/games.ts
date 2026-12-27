@@ -1,22 +1,27 @@
+import { withNumber } from '../core/bulgarian'
 import type { Rng } from '../core/random'
-import { pickProblems, type Problem, type ProblemSpec } from '../lessons/problems'
+import { bigProblems, pickProblems, scaled, type Problem, type ProblemSpec } from '../lessons/problems'
+import type { Part, Whole } from './sayings'
 
 export type Round =
   /** Put this many apples on the plate. */
   | { readonly kind: 'feed'; readonly target: number }
   | (Problem & { readonly kind: 'calc' })
   /** Which balloon makes `whole` together with `number`? */
-  | { readonly kind: 'friend'; readonly whole: 5 | 10; readonly number: number; readonly options: readonly number[] }
+  | { readonly kind: 'friend'; readonly whole: Whole; readonly number: number; readonly options: readonly number[] }
+  /** Open the chest: the number is told by its places. */
+  | { readonly kind: 'code'; readonly target: number; readonly parts: readonly Part[] }
 
 export const ROUNDS = 6
 export interface Level { readonly title: string; readonly columns: number; build(rng: Rng): Round[] }
 export interface Game {
-  readonly id: 'feed' | 'rocket' | 'balloons'
+  readonly id: 'feed' | 'rocket' | 'balloons' | 'treasure'
   readonly title: string
   readonly intro: string
   readonly levels: readonly Level[]
 }
 
+const digit = [1, 9] as const
 const between = (rng: Rng, low: number, high: number) => low + Math.floor(rng() * (high - low + 1))
 function shuffle<T>(list: readonly T[], rng: Rng): T[] {
   const result = [...list]
@@ -42,24 +47,55 @@ const fly = (title: string, columns: number, add: ProblemSpec, subtract: Problem
     .map((problem) => ({ kind: 'calc', ...problem })),
 })
 
-const balloons = (title: string, wholes: readonly (5 | 10)[]): Level => ({
+/** What one circle in the picture stands for. */
+export const unit = (whole: Whole): number => (whole > 10 ? whole / 10 : 1)
+
+const half = (rng: Rng, make: (op: '+' | '-') => Problem[]): Round[] =>
+  shuffle([...make('+'), ...make('-')], rng).map((problem) => ({ kind: 'calc', ...problem }))
+
+const flyRound = (title: string): Level => ({
+  title, columns: 4,
+  build: (rng) => half(rng, (op) => [10, 100, 1000].flatMap((by) =>
+    pickProblems({ op, start: digit, amount: digit, max: 9, focus: 'direct', allow: ['five'] }, 1, rng).map((p) => scaled(p, by)))),
+})
+const flyFar = (title: string): Level => ({
+  title, columns: 4,
+  build: (rng) => half(rng, (op) => [
+    ...bigProblems({ op, columns: 3, parts: 2, carry: false }, 1, rng),
+    ...bigProblems({ op, columns: 4, parts: 2, carry: false }, 1, rng),
+    ...bigProblems({ op, columns: 4, parts: 1, carry: true }, 1, rng),
+  ]),
+})
+
+const chest = (title: string, columns: number, mixed: boolean): Level => ({
+  title, columns,
+  build: (rng) => Array.from({ length: ROUNDS }, () => {
+    const places = Array.from({ length: columns }, (_, i) => columns - 1 - i)
+    // The highest place is always there; a missing one means a zero.
+    const missing = mixed || rng() < 0.3 ? between(rng, 1, columns - 1) : 0
+    const parts = places.filter((place) => place !== columns - 1 - missing || missing === 0).map((place) => ({ place, digit: between(rng, 1, 9) }))
+    const target = parts.reduce((sum, p) => sum + p.digit * 10 ** p.place, 0)
+    return { kind: 'code', target, parts: mixed ? shuffle(parts, rng) : parts }
+  }),
+})
+
+const balloons = (title: string, wholes: readonly Whole[]): Level => ({
   title, columns: 1,
   build: (rng) => {
-    const all = shuffle(wholes.flatMap((whole) => Array.from({ length: whole - 1 }, (_, i) => ({ whole, number: i + 1 }))), rng)
+    const all = shuffle(wholes.flatMap((whole) => Array.from({ length: Math.min(whole, 10) - 1 }, (_, i) => ({ whole, number: (i + 1) * unit(whole) }))), rng)
     return Array.from({ length: ROUNDS }, (_, i) => {
       const { whole, number } = all[i % all.length]!
-      const others = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => n !== whole - number && n <= whole), rng).slice(0, 3)
+      const others = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => n * unit(whole)).filter((n) => n !== whole - number && n <= whole), rng).slice(0, 3)
       return { kind: 'friend', whole, number, options: shuffle([whole - number, ...others], rng) }
     })
   },
 })
 
-const digit = [1, 9] as const
 export const GAMES: readonly Game[] = [
   {
     id: 'feed', title: 'Нахрани приятеля',
     intro: 'Моите приятели са гладни! Сложи им точно толкова ябълки, колкото искат. Всяко топче слага ябълки в чинията.',
-    levels: [feed('До 9 ябълки', 1, 1, 9), feed('До 99 ябълки', 2, 10, 99), feed('До 999 ябълки', 3, 100, 999)],
+    levels: [feed('До 9 ябълки', 1, 1, 9), feed('До 99 ябълки', 2, 10, 99), feed('До 999 ябълки', 3, 100, 999), feed('До 9999 ябълки', 4, 1000, 9999)],
   },
   {
     id: 'rocket', title: 'Ракета до Луната',
@@ -74,12 +110,20 @@ export const GAMES: readonly Game[] = [
       fly('С големи приятели', 2,
         { op: '+', start: digit, amount: digit, max: 18, focus: 'ten', allow: [] },
         { op: '-', start: [10, 18], amount: digit, max: 18, focus: 'ten', allow: [] }),
+      flyRound('С кръгли числа'),
+      flyFar('С големи числа'),
     ],
   },
   {
     id: 'balloons', title: 'Балони приятели',
-    intro: 'Две числа са приятели, когато заедно правят 5 или 10. Намери балона с приятеля и го пукни.',
-    levels: [balloons('Заедно правят 5', [5]), balloons('Заедно правят 10', [10]), balloons('И 5, и 10', [5, 10])],
+    intro: 'Две числа са приятели, когато заедно правят 5, 10, 100 или 1000. Намери балона с приятеля и го пукни.',
+    levels: [balloons('Заедно правят 5', [5]), balloons('Заедно правят 10', [10]), balloons('И 5, и 10', [5, 10]),
+      balloons('Заедно правят 100', [100]), balloons('Заедно правят 1000', [1000])],
+  },
+  {
+    id: 'treasure', title: 'Съкровище',
+    intro: 'Намерихме сандък със съкровище! Подреди кода на сметалото и сандъкът ще се отвори.',
+    levels: [chest('Със стотици', 3, false), chest('С хиляди', 4, false), chest('Разбъркан код', 4, true)],
   },
 ]
 
@@ -88,6 +132,10 @@ export const friendSum = ({ whole, number }: FriendRound): string => `${number} 
 
 /** First a way to find out, then the answer. */
 export function friendHelp(round: FriendRound, asked: number): string {
-  if (asked === 0) return `Имаме ${round.number} ${round.number === 1 ? 'пълно кръгче' : 'пълни кръгчета'}. Преброй празните.`
-  return `${friendSum(round)} Пукни балона с ${round.whole - round.number}.`
+  if (asked === 0) {
+    const one = unit(round.whole)
+    const full = round.number / one
+    return `Имаме ${full} ${full === 1 ? 'пълно кръгче' : 'пълни кръгчета'}.${one > 1 ? ` Всяко е ${one}.` : ''} Преброй празните.`
+  }
+  return `${friendSum(round)} Пукни балона ${withNumber(round.whole - round.number)}.`
 }

@@ -2,12 +2,12 @@
 
 Spoken, interactive lessons in Bulgarian for learning mental arithmetic on a 1 + 4 bead abacus (soroban), made for a parent and a 7-year-old to use together.
 
-- 15 lessons: reading numbers, adding and subtracting, the friends of 5, the friends of 10, two-digit numbers, and finally calculating without the abacus.
+- 19 lessons: reading numbers, adding and subtracting, the friends of 5, the friends of 10, two-digit numbers, hundreds and thousands up to 9999, and finally calculating without the abacus.
 - Topcho, the red bead, says everything aloud. Move the beads by tap, swipe or keyboard.
 - Провери checks the answer. Покажи ми solves the exercise bead by bead and explains each move.
-- Свободно сметало is a free abacus that also solves any + or − problem with numbers up to 999.
+- Свободно сметало is a free abacus that also solves any + or − problem with numbers up to 9999.
 - The number on the abacus can be shown live while beads move ("Покажи числото"). It never appears where it would give the answer away.
-- Three games with the abacus: feed a hungry bead, fly a rocket to the Moon, pop the balloon with the friend of 5 or 10. Each finished game brings one of Topcho's 12 friends.
+- Four games with the abacus: feed a hungry bead, fly a rocket to the Moon, pop the balloon with the friend of 5, 10, 100 or 1000, open a treasure chest with a code of thousands, hundreds, tens and ones. Each has levels up to big numbers. Each finished game brings one of Topcho's 12 friends.
 - „Помогни ми“ explains one move at a time, shows which beads to push and waits for the child to do it, in the games and in the lessons.
 - It can be installed on a phone or tablet and then works offline.
 - Stars are kept in the browser's local storage. There is no server and nothing is sent anywhere by the app.
