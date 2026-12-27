@@ -79,6 +79,11 @@ export class AbacusView {
     const marked = delta ? touched(this.abacus, delta).map((bead) => `${delta.column}:${bead}`) : []
     for (const [key, bead] of this.beads) bead.classList.toggle('hint', marked.includes(key))
   }
+  /** Marks the beads an explanation is about. */
+  mark(what?: { readonly column: number; readonly beads: readonly Bead[] }): void {
+    const marked = what ? what.beads.map((bead) => `${what.column}:${bead}`) : []
+    for (const [key, bead] of this.beads) bead.classList.toggle('mark', marked.includes(key))
+  }
   point(part: Part | undefined): void {
     if (part) this.element.setAttribute('data-point', part)
     else this.element.removeAttribute('data-point')

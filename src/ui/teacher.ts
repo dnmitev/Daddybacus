@@ -1,8 +1,3 @@
-import { applyDelta } from '../core/abacus'
-import { solve } from '../core/solver'
-import { expression, type Problem } from '../lessons/problems'
-import { signed } from '../lessons/sayings'
-import type { AbacusView } from './abacusView'
 import { el } from './dom'
 import { topcho } from './topcho'
 
@@ -37,19 +32,9 @@ export class Teacher {
     if (turn === this.talking) this.face.classList.remove('talking')
     return done && turn === this.talking
   }
-  /** Solves a problem on the abacus, saying each move. False when interrupted. */
-  async solve(view: AbacusView, { start, terms }: Problem): Promise<boolean> {
-    view.value = start
-    let value = start
-    for (const term of terms) {
-      if (terms.length > 1 && !(await this.say(`${value} ${signed(term)}`))) return false
-      for (const move of solve(value, term, view.columns).moves) {
-        this.write(move.text)
-        view.show(applyDelta(view.state, move))
-        if (!(await this.sayOnly(move.text))) return false
-      }
-      value += term
-    }
-    return this.say(`${expression({ start, terms })} = ${value}`)
+  hush(): void {
+    this.talking++
+    this.face.classList.remove('talking')
+    this.speaker.stop()
   }
 }

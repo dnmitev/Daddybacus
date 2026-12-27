@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { describeNumber, toSpeech } from '../core/bulgarian'
 import { seeded } from '../core/random'
+import { explain } from '../core/explain'
 import { solve } from '../core/solver'
 import { answerOf, isExercise, LESSONS } from '../lessons/lessons'
 import { expression } from '../lessons/problems'
@@ -28,7 +29,7 @@ const allSaid = () => { const list = [...missing].slice(0, 10); missing.clear();
 
 it('has no phrase twice and stays small enough to ship', () => {
   expect(keys.size).toBe(script.length)
-  expect(script.length).toBeLessThan(1500)
+  expect(script.length).toBeLessThan(1700)
 })
 it('covers everything in the lessons, with right and wrong answers', () => {
   for (const lesson of LESSONS) for (let seed = 0; seed < 60; seed++) {
@@ -42,6 +43,7 @@ it('covers everything in the lessons, with right and wrong answers', () => {
         for (const t of step.terms) {
           mustSay(`${value} ${sayings.signed(t)}`); mustSay(sayings.signed(t))
           for (const m of solve(value, t, lesson.columns).moves) mustSay(m.text)
+          for (const s of explain(value, t, lesson.columns)) mustSay(s.text)
           value += t
         }
       }
@@ -59,7 +61,7 @@ it('covers every round of the games, with wrong answers', () => {
       if (round.kind === 'feed') mustSay(talk.wants(round.target))
       else if (round.kind === 'code') { mustSay(talk.code(round.parts)); mustSay(talk.opened(round.target)) }
       else if (round.kind === 'friend') { mustSay(talk.askFriend(round.number, round.whole)); mustSay(friendSum(round)); mustSay(friendHelp(round, 0)); mustSay(friendHelp(round, 1)) }
-      else { mustSay(`Сметни със сметалото: ${expression(round)}.`); for (const m of solve(round.start, round.terms[0]!, level.columns).moves) mustSay(m.text) }
+      else { mustSay(`Сметни със сметалото: ${expression(round)}.`); for (const m of solve(round.start, round.terms[0]!, level.columns).moves) mustSay(m.text); for (const s of explain(round.start, round.terms[0]!, level.columns)) mustSay(s.text) }
     }
   }
   allSaid()
@@ -74,7 +76,7 @@ it('covers solving any problem typed in free play', () => {
     const a = Math.floor(rng() * 10000), b = Math.floor(rng() * 10000)
     for (const t of a >= b ? [b, -b] : [b]) {
       if (a + t > 9999) continue
-      for (const m of solve(a, t, 4).moves) mustSay(m.text)
+      for (const s of explain(a, t, 4)) mustSay(s.text)
       mustSay(`${expression({ start: a, terms: [t] })} = ${a + t}`)
     }
   }

@@ -61,7 +61,7 @@ main.home { display: grid; gap: 26px; }
 .hello { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 28px; }
 .rods { background: var(--paper); border: 14px solid var(--ink); border-radius: 22px; padding: 14px 22px 20px; display: grid; gap: 12px; }
 .chapter h2 { margin-bottom: 6px; }
-.rod { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 -22px; padding: 0 22px; }
+.rod { position: relative; display: grid; grid-template-columns: repeat(var(--lessons), minmax(0, 1fr)); gap: 4px; margin: 0 -22px; padding: 0 22px; }
 .rod::before { content: ''; position: absolute; inset: calc(50% - 5px) 0 auto; height: 10px; background: var(--ink); }
 button.lesson {
   position: relative; min-height: 92px; padding: 8px 34px; border-radius: 0; font-size: 1.08rem; line-height: 1.12;
@@ -125,10 +125,31 @@ form button { grid-column: 1 / -1; }
 .finish .actions { justify-content: center; }
 
 /* The next beads to push */
-.abacus .bead.hint { filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)); }
+.abacus .bead.hint, .abacus .bead.mark { filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)); }
 .abacus .bead.hint path { animation: nudge .6s infinite alternate ease-in-out; }
 .abacus .bead.hint[aria-pressed='false'].earth path, .abacus .bead.hint[aria-pressed='true'].heaven path { --nudge: -7px; }
 @keyframes nudge { to { transform: translateY(var(--nudge, 7px)); } }
+
+footer { margin-top: 26px; text-align: center; font-size: 1rem; }
+
+/* An explanation, thought by thought */
+.walk { display: grid; gap: 12px; justify-items: center; align-content: center; min-height: 150px; }
+.walk .sum { font-size: 1.9rem; font-weight: 800; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
+.walk .sum span { white-space: nowrap; padding: 2px 6px; border-radius: 8px; }
+.walk .sum .on { background: var(--yellow); }
+.walk .dots { width: 250px; }
+.dots .change { fill: var(--yellow); }
+.explaining { grid-area: actions; align-self: start; display: flex; flex-wrap: wrap; gap: 12px; }
+.shopping > .abacus, .shopping > .live { display: none; }
+.shopping > div:first-child { width: 100%; }
+.shop { display: grid; gap: 18px; padding: 26px; border-radius: 22px; background: #ffe9a8; min-height: 330px; align-content: center; }
+.counter { display: flex; align-items: center; justify-content: center; gap: 34px; }
+.toy { width: min(46%, 230px); }
+.coin.paid { width: min(34%, 150px); }
+.back { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 54px; }
+.coin.change { width: 54px; }
+.shop text { font-size: 44px; font-weight: 800; text-anchor: middle; fill: var(--ink); }
+.toy text { font-size: 38px; }
 
 /* Games */
 .pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
@@ -203,7 +224,8 @@ form button { grid-column: 1 / -1; }
 .sky .flame { transform-origin: 26px 35px; animation: flame .18s infinite alternate; }
 @keyframes flame { from { transform: scaleX(.6); } }
 
-.dots { width: min(100%, 330px); justify-self: center; }
+.circles { display: grid; justify-items: center; }
+.circles .dots { width: min(100%, 330px); }
 .dots .full { fill: var(--red); }
 .dots .empty { fill: rgb(255 255 255 / .35); stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 5; }
 .dots .joined { fill: var(--yellow); }
@@ -224,10 +246,9 @@ form button { grid-column: 1 / -1; }
   .play { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; }
   /* The abacus stays put when the words below it get longer. */
   .play .side { display: contents; }
-  .play .scene, .play .dots { order: -2; flex: none; align-self: stretch; }
-  .play .dots { align-self: center; }
+  .play .scene, .play .walk, .play .circles { order: -2; flex: none; align-self: stretch; }
   .play .board, .play .balloons { order: -1; }
-  .play:not(.air) > .actions { order: -1; align-self: center; }
+  .play:not(.air) > .actions, .play .explaining { order: -1; align-self: center; }
   .play .abacus { max-height: 36dvh; }
   .table, .sky { min-height: 146px; }
 
@@ -264,6 +285,18 @@ form button { grid-column: 1 / -1; }
   .game > span:last-child { padding: 10px 4px; font-size: 1rem; }
   .pals > * { width: calc((100% - 30px) / 6); }
   .play { gap: 8px; }
+  .walk { min-height: 146px; gap: 8px; }
+  .walk .sum { font-size: 1.5rem; }
+  .walk .dots { width: 165px; }
+  .stage .walk { min-height: 110px; }
+  .explaining { gap: 8px; justify-content: center; }
+  .actions { gap: 8px; }
+  .actions button, .explaining button { padding-inline: 8px; }
+  /* While Topcho explains, everything else makes room: beads, words and picture have to be seen together. */
+  main:has(.walking:not([hidden])) .live { min-height: 0; }
+  main:has(.walking:not([hidden])) :is(.live button, form, form ~ .actions:not(.walking)) { display: none; }
+  .shop { min-height: 235px; padding: 16px; }
+  .coin.change { width: 42px; }
   .table { grid-template-columns: 104px minmax(0, 1fr); height: 146px; min-height: 0; padding: 8px 10px; }
   .table .wish { gap: 4px; justify-content: center; }
   .wish .task { font-size: 2rem; }
@@ -294,6 +327,11 @@ form button { grid-column: 1 / -1; }
   .plate.many svg { height: 12px; }
   .plate.many .basket, .plate.many .crate, .plate.many .truck { height: 14px; }
   .play .actions button { padding: 8px 10px; }
+}
+/* A short phone: the words of an explanation come before its buttons, or they would be below the screen. */
+@media (max-width: 640px) and (max-height: 700px) {
+  .play .explaining { order: 0; }
+  .play:has(.walking:not([hidden])) .words .bubble + * { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

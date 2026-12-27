@@ -6,9 +6,9 @@ import { answerOf, CHAPTERS, isExercise, LESSONS } from './lessons'
 
 describe('lessons', () => {
   it('go from meeting the abacus to mental arithmetic', () => {
-    expect(LESSONS).toHaveLength(19)
-    expect(CHAPTERS.map((c) => c.lessons.length)).toEqual([4, 4, 4, 4, 3])
-    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(19)
+    expect(LESSONS).toHaveLength(20)
+    expect(CHAPTERS.map((c) => c.lessons.length)).toEqual([4, 4, 5, 4, 3])
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(20)
   })
 
   it('teaches hundreds and thousands, zeros included', () => {
@@ -18,6 +18,17 @@ describe('lessons', () => {
     expect(numbers.some((n) => n > 1000 && String(n).includes('0'))).toBe(true)
     for (const step of steps('round')) expect(answerOf(step) % 10).toBe(0)
     for (const id of ['big-add', 'big-subtract']) expect(steps(id).some((s) => 'terms' in s && s.start > 1000)).toBe(true)
+  })
+
+  it('explains the big friend as the change from a coin of 10, right before it is needed', () => {
+    const at = LESSONS.findIndex((l) => l.id === 'coin')
+    expect(LESSONS[at + 1]!.id).toBe('ten-add')
+    const steps = LESSONS[at]!.build(seeded(1))
+    expect(steps[0]).toMatchObject({ kind: 'tell', shop: { coin: 10 } })
+    const change = steps.filter((s) => s.kind === 'change')
+    expect(change.length).toBeGreaterThanOrEqual(4)
+    for (const s of change) expect(answerOf(s) + s.price).toBe(10)
+    expect(steps.some((s) => s.kind === 'watch')).toBe(true)
   })
 
   describe.each(LESSONS.map((l) => [l.title, l] as const))('%s', (_, lesson) => {

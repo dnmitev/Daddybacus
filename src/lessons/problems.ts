@@ -1,3 +1,4 @@
+import { explain, type Stage } from '../core/explain'
 import type { Rng } from '../core/random'
 import { solve, type Technique } from '../core/solver'
 
@@ -104,5 +105,15 @@ export function chains({ count, terms, max, amount: [low, high] }: ChainSpec, rn
 
 export const expression = ({ start, terms }: Problem): string =>
   terms.reduce<string>((text, t) => `${text} ${t < 0 ? '−' : '+'} ${Math.abs(t)}`, String(start))
+
+/** The explanation of all its terms, one after the other. */
+export function stagesOf({ start, terms }: Problem, columns: number): Stage[] {
+  let value = start
+  return terms.flatMap((term) => {
+    const stages = explain(value, term, columns)
+    value += term
+    return stages
+  })
+}
 
 export const total = ({ start, terms }: Problem): number => terms.reduce((sum, t) => sum + t, start)

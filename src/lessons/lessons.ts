@@ -4,15 +4,20 @@ import { bigProblems, chains, expression, pickProblems, scaled, total, type Prob
 export type Part = 'heaven' | 'earth' | 'beam'
 interface Said { readonly text: string }
 
+/** A toy, the coin we have, and the change that comes back. */
+export interface Shop { readonly coin: 5 | 10; readonly price?: number }
+
 export type Step =
   /** The teacher talks while the abacus shows a number. */
-  | (Said & { kind: 'tell'; show: number; point?: Part })
+  | (Said & { kind: 'tell'; show: number; point?: Part; shop?: Shop; change?: boolean })
   /** The teacher solves a problem on the abacus, move by move. */
   | (Said & Problem & { kind: 'watch' })
   /** The child puts a number on the abacus. */
   | (Said & { kind: 'set'; target: number })
   /** The child reads a number from the abacus. */
   | (Said & { kind: 'read'; value: number })
+  /** The child says how much change comes back. */
+  | (Said & { kind: 'change'; coin: 10; price: number })
   /** The child calculates on the abacus. */
   | (Said & Problem & { kind: 'calc' })
   /** The child calculates without beads. With flash, the numbers come one at a time. */
@@ -25,6 +30,7 @@ export function answerOf(step: Exclude<Step, { kind: 'tell' }>): number {
   switch (step.kind) {
     case 'set': return step.target
     case 'read': return step.value
+    case 'change': return step.coin - step.price
     default: return total(step)
   }
 }
@@ -38,6 +44,7 @@ export interface Lesson {
 export interface Chapter { readonly title: string; readonly lessons: readonly Lesson[] }
 
 const tell = (text: string, show = 0, point?: Part): Step => ({ kind: 'tell', text, show, ...(point && { point }) })
+const atShop = (text: string, shop: Shop, change = false): Step => ({ kind: 'tell', text, show: 0, shop, change })
 const watch = (start: number, ...terms: number[]): Step =>
   ({ kind: 'watch', start, terms, text: `Гледай как се смята ${expression({ start, terms })}.` })
 const set = (target: number): Step => ({ kind: 'set', target, text: `Направи числото ${target}.` })
@@ -140,6 +147,7 @@ const small: Lesson[] = [
     build: (rng) => [
       tell('Две числа, които заедно правят 5, са малки приятели.', 5),
       tell('1 и 4 са малки приятели. 2 и 3 също са малки приятели.', 5),
+      tell('Червеното топче е като монета от 5. Ако ни трябват 4, даваме 5 и ни връщат 1. Приятелят е рестото!', 5, 'heaven'),
       tell('Искаме да сметнем 4 + 1, но жълтите топчета свършиха. Приятелят ще помогне!', 4),
       watch(4, 1),
       tell('Добавяме 5 и махаме приятеля. Нека видим още веднъж.', 3),
@@ -162,6 +170,21 @@ const small: Lesson[] = [
 ]
 
 const big: Lesson[] = [
+  {
+    id: 'coin', title: 'Монетата и рестото', columns: 2,
+    build: (rng) => [
+      atShop('Да поиграем на магазин! Имаш само една монета. Тя е от 10.', { coin: 10 }),
+      atShop('Играчката струва 7. Нямаш точно 7, затова даваш цялата монета.', { coin: 10, price: 7 }),
+      atShop('Даде 3 повече. Затова ти връщат 3. Това се казва ресто.', { coin: 10, price: 7 }, true),
+      atShop('7 и 3 заедно правят 10. Затова 3 е големият приятел на 7. Приятелят е рестото!', { coin: 10, price: 7 }, true),
+      ...some(5, 1, 9, rng).map((price): Step => ({ kind: 'change', coin: 10, price, text: `Струва ${price}. Даваш 10. Колко ще ти върнат?` })),
+      tell('Сметалото прави същото. Тук искаме да добавим 7, но няма толкова място при единиците.', 8),
+      tell('Затова добавяме цяла десетица. Тя е нашата монета от 10. После си вземаме рестото.', 8),
+      watch(8, 7),
+      tell('Сега е твой ред! Ако не е ясно, натисни „Защо“.', 0),
+      ...practise(rng, [{ op: '+', start: digit, amount: digit, max: 18, focus: 'ten', allow: [] }, 2]),
+    ],
+  },
   {
     id: 'ten-add', title: 'Големи приятели: събиране', columns: 2,
     build: (rng) => [
