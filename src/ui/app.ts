@@ -1,69 +1,30 @@
-import { applyDelta, fromNumber } from '../core/abacus'
+import { fromNumber } from '../core/abacus'
 import { describeNumber, numberToWords } from '../core/bulgarian'
 import type { Rng } from '../core/random'
-import { solve } from '../core/solver'
+import { FRIENDS } from '../games/friends'
+import { GAMES } from '../games/games'
+import { hello } from '../games/sayings'
 import { answerOf, CHAPTERS, LESSONS, type Lesson, type Step } from '../lessons/lessons'
-import { expression, total, type Problem } from '../lessons/problems'
+import { expression, total } from '../lessons/problems'
 import type { Place, Progress } from '../lessons/progress'
 import * as sayings from '../lessons/sayings'
 import { signed, starCount } from '../lessons/sayings'
 import { Session } from '../lessons/session'
 import { AbacusView } from './abacusView'
 import { el } from './dom'
-import { topcho } from './topcho'
+import { Coach } from './coach'
+import { friend } from './topcho'
+import { picture, playGame, type Shell } from './game'
+import { Teacher, type Speech } from './teacher'
 
 export interface Services {
-  speaker: { muted: boolean; say(text: string): Promise<boolean>; stop(): void }
+  speaker: Speech
   progress: Progress
   rng: Rng
+  /** Short cheerful sounds for a right move and a right answer. */
+  chime?(kind: 'step' | 'right'): void
   /** Present where the app can be put on the home screen. */
   installer?: { readonly available: boolean; onChange: () => void; install(): Promise<void> }
-}
-
-/** Topcho and his words. Whatever is written is also said. */
-class Teacher {
-  readonly bubble = el('p', { class: 'bubble' })
-  /** Hidden during a solution, which repeating one sentence would cut short. */
-  readonly repeat = el('button', { class: 'quiet', click: () => void this.say(this.text) }, 'Чуй пак')
-  private readonly face = topcho()
-  readonly element = el('div', { class: 'teacher' }, this.face,
-    el('div', { class: 'words' }, this.bubble, this.repeat))
-  private talking = 0
-  text = ''
-
-  constructor(private readonly speaker: Services['speaker']) {}
-
-  write(text: string): void {
-    this.text = text
-    this.bubble.textContent = text
-  }
-  /** False when something else was said meanwhile. */
-  async say(text: string): Promise<boolean> {
-    this.write(text)
-    return this.sayOnly(text)
-  }
-  async sayOnly(text: string): Promise<boolean> {
-    const turn = ++this.talking
-    this.face.classList.add('talking')
-    const done = await this.speaker.say(text)
-    if (turn === this.talking) this.face.classList.remove('talking')
-    return done && turn === this.talking
-  }
-  /** Solves a problem on the abacus, saying each move. False when interrupted. */
-  async solve(view: AbacusView, { start, terms }: Problem): Promise<boolean> {
-    view.value = start
-    let value = start
-    for (const term of terms) {
-      if (terms.length > 1 && !(await this.say(`${value} ${signed(term)}`))) return false
-      for (const move of solve(value, term, view.columns).moves) {
-        this.write(move.text)
-        view.show(applyDelta(view.state, move))
-        if (!(await this.sayOnly(move.text))) return false
-      }
-      value += term
-    }
-    return this.say(`${expression({ start, terms })} = ${value}`)
-  }
 }
 
 export function mountApp(root: HTMLElement, services: Services): void {
@@ -145,6 +106,13 @@ export function mountApp(root: HTMLElement, services: Services): void {
           el('div', { class: 'actions' },
             next && el('button', { class: 'primary', click: () => openLesson(next) }, started ? 'Продължи' : 'Започни'),
             el('button', { click: free }, 'Свободно сметало'), install)),
+        el('section', { class: 'games' }, el('h2', {}, 'Игри'),
+          el('div', { class: 'pick' }, ...GAMES.map((game) =>
+            el('button', { class: `game game-${game.id}`, 'aria-label': game.title, click: () => playGame(shell, game) }, picture(game.id), el('span', {}, game.title))))),
+        el('section', { class: 'friends' }, el('h2', {}, `Приятелите на Топчо: ${progress.friends} от ${FRIENDS.length}`),
+          el('div', { class: 'pals' }, ...FRIENDS.map((f, i) => i < progress.friends
+            ? el('button', { 'aria-label': f.name, click: () => void teacher.say(hello(f.name)) }, friend(f))
+            : el('span', { class: 'unknown' }, friend(f))))),
         el('div', { class: 'rods' }, ...CHAPTERS.map((chapter) =>
           el('section', { class: 'chapter' }, el('h2', {}, chapter.title),
             el('div', { class: 'rod' }, ...chapter.lessons.map(bead)))))),
@@ -165,11 +133,19 @@ export function mountApp(root: HTMLElement, services: Services): void {
     const track = el('div', { class: 'track', role: 'progressbar', 'aria-label': 'Напредък', 'aria-valuemin': '0', 'aria-valuemax': `${session.steps.length}` },
       ...session.steps.map(() => el('i')))
     const again = el('button', { click: () => restart() })
+    const coach = new Coach(view, teacher, services.chime)
+    const help = el('button', { click: () => {
+      const step = session.step
+      if (step.kind !== 'set' && step.kind !== 'calc') return
+      session.help()
+      mood()
+      void coach.help(step)
+    } }, 'Помогни ми')
     const reveal = el('button', { click: () => void showAnswer() }, 'Покажи ми')
     const check = el('button', { class: 'primary', click: () => checkAnswer() }, 'Провери')
     const next = el('button', { class: 'primary', click: () => { session.next(); enter() } }, 'Напред')
     const stage = el('main', { class: 'stage' },
-      el('section', { class: 'talk' }, teacher.element, task, pad, el('div', { class: 'actions' }, check, next, reveal, again)),
+      el('section', { class: 'talk' }, teacher.element, task, pad, el('div', { class: 'actions' }, check, next, help, reveal, again)),
       el('section', { class: 'board' }, view.element, live.element))
     const signal = open(bar(lesson.title, track), stage)
     let typed = ''
@@ -193,6 +169,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
       check.hidden = talk || showing
       check.disabled = byPad(step) && typed === ''
       reveal.hidden = talk || showing
+      help.hidden = showing || !(step.kind === 'set' || step.kind === 'calc')
       next.hidden = !session.canContinue
       again.hidden = step.kind === 'tell' || showing || step.kind === 'read' || (step.kind === 'mental' && !step.flash)
       again.textContent = step.kind === 'watch' ? 'Гледай пак' : step.kind === 'mental' ? 'Чуй задачата' : step.kind === 'set' ? 'Изчисти' : 'Отначало'
@@ -203,6 +180,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
     }
 
     const enter = () => {
+      coach.stop()
       if (session.finished) { finish(); return }
       const step = session.step
       const done = session.position
@@ -243,6 +221,7 @@ export function mountApp(root: HTMLElement, services: Services): void {
     }
 
     const restart = () => {
+      coach.stop()
       const step = session.step
       mood()
       if (step.kind === 'watch' || step.kind === 'mental') {
@@ -255,22 +234,25 @@ export function mountApp(root: HTMLElement, services: Services): void {
     }
 
     const checkAnswer = () => {
+      coach.stop()
       const step = session.step
       const verdict = session.check(byPad(step) ? Number(typed) : view.value)
       mood(verdict.correct ? 'right' : 'wrong')
+      if (verdict.correct) services.chime?.('right')
       if (step.kind === 'mental' && verdict.correct) {
         view.value = answerOf(step)
         view.ghost(false)
       }
       if (!verdict.correct) type('')
       controls()
-      if (verdict.correct) check.hidden = reveal.hidden = again.hidden = true
+      if (verdict.correct) check.hidden = help.hidden = reveal.hidden = again.hidden = true
       void teacher.say(verdict.text)
     }
 
     const showAnswer = async () => {
       const step = session.step
       if (step.kind === 'tell' || step.kind === 'watch') return
+      coach.stop()
       session.reveal()
       mood()
       view.ghost(false)
@@ -343,5 +325,6 @@ export function mountApp(root: HTMLElement, services: Services): void {
     void teacher.say(sayings.FREE_INTRO)
   }
 
+  const shell: Shell = { services, open, bar, liveNumber, home }
   home()
 }

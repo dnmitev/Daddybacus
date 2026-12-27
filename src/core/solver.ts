@@ -16,10 +16,15 @@ const UNITS = ['единица', 'десетица', 'стотица', 'хиля
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 const lowerBeads = (n: number) => (n === 1 ? '1 жълто топче' : `${n} жълти топчета`)
 
-function beads(sign: 1 | -1, heaven: boolean, earth: number): string {
+/** „Добави червеното топче и 2 жълти топчета.“ */
+export function beads(sign: 1 | -1, heaven: boolean, earth: number): string {
   const parts = [heaven && 'червеното топче', earth > 0 && lowerBeads(earth)].filter(Boolean)
   return `${sign > 0 ? 'Добави' : 'Махни'} ${parts.join(' и ')}.`
 }
+
+/** Names the rod, when there is more than one. */
+export const atPlace = (column: number, columns: number, text: string): string =>
+  columns > 1 ? `При ${PLACES[column]} ${lowerFirst(text)}` : text
 
 /** The steps for start + amount (amount may be negative), as a teacher would do them. */
 export function solve(start: number, amount: number, columns: number): Solution {
@@ -33,8 +38,7 @@ export function solve(start: number, amount: number, columns: number): Solution 
     abacus = applyDelta(abacus, delta)
     moves.push({ ...delta, text })
   }
-  const at = (column: number, text: string) =>
-    columns > 1 ? `При ${PLACES[column]} ${lowerFirst(text)}` : text
+  const at = (column: number, text: string) => atPlace(column, columns, text)
   const where = (column: number) => (columns > 1 ? ` при ${PLACES[column]}` : '')
 
   /** Changes a digit without touching the next rod. Returns whether a small friend was needed. */

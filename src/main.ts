@@ -1,6 +1,7 @@
 import './style.css'
 import { Progress } from './lessons/progress'
 import { Installer } from './pwa/installer'
+import { chime } from './speech/chime'
 import { AudioClipPlayer, type ClipIndex } from './speech/clipPlayer'
 import { RecordedVoice } from './speech/recordedVoice'
 import clipIndex from './speech/recording/voice.json'
@@ -23,7 +24,7 @@ const speaker = new Speaker(
   (ms) => new Promise((done) => setTimeout(done, ms)),
 )
 
-mountApp(document.querySelector<HTMLElement>('#app')!, { speaker, progress: new Progress(storage()), rng: Math.random, installer: new Installer(window) })
+mountApp(document.querySelector<HTMLElement>('#app')!, { speaker, progress: new Progress(storage()), rng: Math.random, installer: new Installer(window), chime: (kind) => { if (!speaker.muted) chime(kind) } })
 
 if (import.meta.env.MODE === 'site') {
   // Keep the app for offline use once the voice is here, so that the two do not download it twice.

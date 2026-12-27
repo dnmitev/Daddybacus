@@ -26,6 +26,17 @@ describe('Progress', () => {
     const again = new Progress(store)
     expect([again.showsNumber('free'), again.showsNumber('lesson'), again.stars('meet')]).toEqual([false, true, 2])
   })
+  it('collects friends one by one, up to all of them, and keeps them', () => {
+    const store = memory('{"stars":{"meet":2}}')
+    const p = new Progress(store)
+    expect(p.friends).toBe(0)
+    expect(p.meetFriend(2)).toBe(0)
+    expect(p.meetFriend(2)).toBe(1)
+    expect(p.meetFriend(2)).toBeUndefined()
+    expect(new Progress(store).friends).toBe(2)
+    expect(new Progress(memory('{"friends":-3}')).friends).toBe(0)
+    expect(new Progress(memory('{"friends":"many"}')).friends).toBe(0)
+  })
   it('keeps the best result', () => {
     const p = new Progress(memory())
     p.award('meet', 3)

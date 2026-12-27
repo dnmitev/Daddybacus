@@ -7,6 +7,9 @@ import { Progress } from '../lessons/progress'
 import { recordings } from '../speech/phrases'
 import { clipKey, cutIntoClips } from '../speech/recordedVoice'
 import { toSpeech } from '../core/bulgarian'
+import { GAMES, ROUNDS } from '../games/games'
+import { FRIENDS } from '../games/friends'
+import * as talk from '../games/sayings'
 import { mountApp } from './app'
 
 let root: HTMLElement
@@ -296,5 +299,163 @@ describe('free play', () => {
     await ask()
     expect(bubble()).toMatch(/по-голямо|от 0 до 999/)
     expect(said.at(-1)).toBe(bubble())
+  })
+})
+
+describe('step-by-step help', () => {
+  const hinted = () => [...root.querySelectorAll('.bead.hint')].map((b) => b.getAttribute('data-bead'))
+  const problem = () => /(\d+) \+ (\d+)/.exec($('.task')!.textContent!)!.slice(1).map(Number) as [number, number]
+
+  it('explains only the next move, shows the beads, and goes on when the child has made it', async () => {
+    await open('five-add')
+    await skipTalk()
+    const [a, b] = problem()
+    const [first, second] = solve(a, b, 1).moves
+    await press('Помогни ми')
+    expect(bubble()).toBe(first!.text)
+    expect(hinted()).toEqual(['heaven'])
+    expect(shown()).toBe(a) // she moves them, not the app
+    click(0, 'heaven')
+    await settle()
+    expect(bubble()).toBe(second!.text)
+    show(a + b, 1)
+    await settle()
+    expect(bubble()).toBe(talk.DONE)
+    expect(hinted()).toEqual([])
+    await press('Провери')
+    expect(button('Напред')).toBeTruthy()
+  })
+  it('notices a wrong bead and starts again when asked', async () => {
+    await open('five-add')
+    await skipTalk()
+    const [a, b] = problem()
+    await press('Помогни ми')
+    show(a + b === 9 ? 0 : 9, 1)
+    await settle()
+    expect(bubble()).toBe(talk.WRONG_BEAD)
+    await press('Помогни ми')
+    expect(shown()).toBe(a)
+    expect(said).toContain(talk.AGAIN)
+    expect(bubble()).toBe(solve(a, b, 1).moves[0]!.text)
+  })
+  it('stops hinting after "Провери"', async () => {
+    await open('five-add')
+    await skipTalk()
+    await press('Помогни ми')
+    await press('Провери')
+    expect(hinted()).toEqual([])
+  })
+})
+
+describe('games', () => {
+  const play = async (id: string, level = 0) => {
+    const game = GAMES.find((g) => g.id === id)!
+    await press(game.title)
+    expect(said.at(-1)).toContain(game.intro)
+    await press(game.levels[level]!.title)
+  }
+  const task = () => $('.task')!.textContent!
+  const sum = (text: string) => { const [, a, op, b] = /(\d+) ([+−]) (\d+)/.exec(text)!; return op === '+' ? +a! + +b! : +a! - +b! }
+
+  it('feeds a friend: apples follow the beads, and a finished game brings a new friend', async () => {
+    await play('feed')
+    for (let i = 0; i < ROUNDS; i++) {
+      const want = Number(task())
+      expect(said.at(-1)).toBe(talk.wants(want))
+      show(want, 1)
+      expect(root.querySelectorAll('.plate .apple')).toHaveLength(want)
+      await press('Провери')
+    }
+    expect(root.textContent).toContain('Играта свърши')
+    expect(said.at(-1)).toBe(talk.newFriend(FRIENDS[0]!.name))
+    expect(progress.friends).toBe(1)
+    await press('Всички уроци')
+    await press(FRIENDS[0]!.name)
+    expect(said.at(-1)).toBe(talk.hello(FRIENDS[0]!.name))
+  })
+  it('shows big amounts as crates and baskets', async () => {
+    await play('feed', 2)
+    show(213, 3)
+    expect(['crate', 'basket', 'apple'].map((c) => root.querySelectorAll(`.plate .${c}`).length)).toEqual([2, 1, 3])
+  })
+  it('says whether there are too few or too many apples, and stays', async () => {
+    await play('feed')
+    const want = Number(task())
+    show(0, 1); await press('Провери')
+    expect(bubble()).toBe(talk.TOO_FEW)
+    if (want < 9) { show(9, 1); await press('Провери'); expect(bubble()).toBe(talk.TOO_MANY) }
+    expect(Number(task())).toBe(want)
+  })
+  it('can feed with help all the way', async () => {
+    await play('feed', 1)
+    const want = Number(task())
+    await press('Помогни ми')
+    for (let i = 0; i < 4 && root.querySelector('.hint'); i++) {
+      const c = Number($('.hint')!.getAttribute('data-column'))
+      show(c === 1 ? Math.floor(want / 10) * 10 : want, 2)
+      await settle()
+    }
+    expect(bubble()).toBe(talk.DONE)
+  })
+  it('flies the rocket forward with every right answer, never back', async () => {
+    await play('rocket', 1)
+    const at = () => Number($('.sky')!.getAttribute('data-at'))
+    for (let i = 0; i < ROUNDS; i++) {
+      expect(at()).toBe(i)
+      const answer = sum(task())
+      show(answer === 9 ? 8 : 9, 1); await press('Провери')
+      expect(at()).toBe(i)
+      show(answer, 1); await press('Провери')
+    }
+    expect(said.some((t) => t.includes(talk.LANDED))).toBe(true)
+    expect(root.textContent).toContain('Играта свърши')
+  })
+  it('pops the balloon with the friend, helping first with counting', async () => {
+    await play('balloons', 1)
+    for (let i = 0; i < ROUNDS; i++) {
+      const number = Number(/на (\d+)/.exec(bubble())![1])
+      const balloon = (n: number) => $<HTMLButtonElement>(`.balloon[data-number="${n}"]`)!
+      expect(root.querySelectorAll('.dots .full')).toHaveLength(number)
+      expect(root.querySelectorAll('.dots circle')).toHaveLength(10)
+      if (i === 0) {
+        const wrong = [...root.querySelectorAll<HTMLButtonElement>('.balloon')].find((b) => Number(b.dataset.number) !== 10 - number)!
+        wrong.click(); await settle()
+        expect(bubble()).toBe(talk.OTHER_BALLOON)
+        expect(wrong.disabled).toBe(true)
+        await press('Помогни ми')
+        expect(bubble()).toContain('Преброй празните')
+        await press('Помогни ми')
+        expect(bubble()).toContain(`Пукни балона с ${10 - number}`)
+      }
+      balloon(10 - number).click()
+      await settle()
+    }
+    expect(root.textContent).toContain('Играта свърши')
+  })
+  it('goes on even when the sound is switched off in the middle of a sentence', async () => {
+    await play('feed')
+    const first = Number(task())
+    speaker.say = async (t) => { said.push(t); return false }
+    show(first, 1); await press('Провери')
+    expect(Number(task())).not.toBe(first)
+  })
+  it('stops when the child leaves', async () => {
+    await play('feed')
+    let finish = (_: boolean) => {}
+    speaker.say = (t) => { said.push(t); return new Promise((r) => { finish = r }) }
+    show(Number(task()), 1); await press('Провери')
+    await press('Всички уроци')
+    const count = said.length
+    finish(true); await settle()
+    expect(said).toHaveLength(count)
+    expect($('h1')!.textContent).toBe('Сметалото на тати')
+  })
+  it('praises when all friends are already here', async () => {
+    while (progress.meetFriend(FRIENDS.length) !== undefined);
+    await play('feed')
+    for (let i = 0; i < ROUNDS; i++) { show(Number(task()), 1); await press('Провери') }
+    expect(said.at(-1)).toBe(talk.ALL_FRIENDS)
+    await press('Още веднъж')
+    expect($('.task')).toBeTruthy()
   })
 })

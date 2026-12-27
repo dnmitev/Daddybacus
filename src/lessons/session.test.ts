@@ -28,6 +28,14 @@ describe('Session', () => {
     expect(wrong.text).not.toContain('7')
     expect(s.canContinue).toBe(false)
   })
+  it('gives no point after step-by-step help, but still asks for the answer', () => {
+    const s = new Session([steps[1]!], 1)
+    s.help()
+    expect(s.canContinue).toBe(false)
+    expect(s.check(3).correct).toBe(true)
+    s.next()
+    expect(s.score.points).toBe(0)
+  })
   it('points at the wrong place on a bigger abacus', () => {
     const s = new Session([{ kind: 'set', text: '', target: 47 }], 2)
     expect(s.check(37).text).toContain('десетиците')
@@ -35,8 +43,8 @@ describe('Session', () => {
   })
   it('offers help after a second mistake', () => {
     const s = new Session([steps[2]!], 1)
-    expect(s.check(1).text).not.toContain('Покажи ми')
-    expect(s.check(2).text).toContain('Покажи ми')
+    expect(s.check(1).text).not.toContain('Помогни ми')
+    expect(s.check(2).text).toContain('Помогни ми')
   })
   it('lets the child move on after seeing the answer, but gives no point for it', () => {
     const s = new Session([steps[1]!], 1)
