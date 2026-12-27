@@ -1,7 +1,7 @@
 import { withNumber } from '../core/bulgarian'
 import type { Rng } from '../core/random'
 import { bigProblems, pickProblems, scaled, type Problem, type ProblemSpec } from '../lessons/problems'
-import type { Part, Whole } from './sayings'
+import type { Part, Unit, Whole } from './sayings'
 
 export type Round =
   /** Put this many apples on the plate. */
@@ -9,13 +9,17 @@ export type Round =
   | (Problem & { readonly kind: 'calc' })
   /** Which balloon makes `whole` together with `number`? */
   | { readonly kind: 'friend'; readonly whole: Whole; readonly number: number; readonly options: readonly number[] }
+  /** This many plates with `each` apples: how many are they all together? */
+  | { readonly kind: 'times'; readonly plates: number; readonly each: number; readonly unit: Unit }
+  /** Deal the apples out equally: how many go on each plate? */
+  | { readonly kind: 'share'; readonly apples: number; readonly plates: number; readonly unit: Unit }
   /** Open the chest: the number is told by its places. */
   | { readonly kind: 'code'; readonly target: number; readonly parts: readonly Part[] }
 
 export const ROUNDS = 6
 export interface Level { readonly title: string; readonly columns: number; build(rng: Rng): Round[] }
 export interface Game {
-  readonly id: 'feed' | 'rocket' | 'balloons' | 'treasure'
+  readonly id: 'feed' | 'rocket' | 'balloons' | 'treasure' | 'picnic'
   readonly title: string
   readonly intro: string
   readonly levels: readonly Level[]
@@ -91,6 +95,27 @@ const balloons = (title: string, wholes: readonly Whole[]): Level => ({
   },
 })
 
+type Picnic = Extract<Round, { kind: 'times' | 'share' }>
+/** What the child has to show on the abacus. */
+export const picnicAnswer = (round: Picnic): number => (round.kind === 'times' ? round.plates * round.each : round.apples / round.plates)
+export const picnicTask = (round: Picnic): string =>
+  round.kind === 'times' ? `${round.plates} · ${round.each}` : `${round.apples} : ${round.plates}`
+
+const picnic = (title: string, columns: number, kinds: readonly Picnic['kind'][], low: number, high: number, units: readonly Unit[] = [1]): Level => ({
+  title, columns,
+  build(rng) {
+    const pairs: [plates: number, each: number][] = []
+    for (let plates = 2; plates <= 9; plates++) for (let each = 2; each <= 9; each++) {
+      if (plates * each >= low && plates * each <= high) pairs.push([plates, each])
+    }
+    return shuffle(shuffle(pairs, rng).slice(0, ROUNDS).map(([plates, n], i): Round => {
+      const unit = units[i % units.length]!
+      return kinds[Math.floor(i / units.length) % kinds.length] === 'times'
+        ? { kind: 'times', plates, each: n * unit, unit } : { kind: 'share', apples: plates * n * unit, plates, unit }
+    }), rng)
+  },
+})
+
 export const GAMES: readonly Game[] = [
   {
     id: 'feed', title: 'Нахрани приятеля',
@@ -124,6 +149,14 @@ export const GAMES: readonly Game[] = [
     id: 'treasure', title: 'Съкровище',
     intro: 'Намерихме сандък със съкровище! Подреди кода на сметалото и сандъкът ще се отвори.',
     levels: [chest('Със стотици', 3, false), chest('С хиляди', 4, false), chest('Разбъркан код', 4, true)],
+  },
+  {
+    id: 'picnic', title: 'Пикник',
+    intro: 'Отиваме на пикник! Ще броим ябълките в чиниите и ще ги раздаваме поравно.',
+    levels: [picnic('Умножение до 20', 2, ['times'], 4, 20), picnic('Умножение до 81', 2, ['times'], 21, 81),
+      picnic('Деление до 20', 2, ['share'], 4, 20), picnic('Деление до 81', 2, ['share'], 21, 81),
+      picnic('Умножение и деление', 2, ['times', 'share'], 4, 81),
+      picnic('С десетици и стотици', 4, ['times', 'share'], 4, 81, [10, 100])],
   },
 ]
 

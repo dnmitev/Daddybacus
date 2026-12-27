@@ -34,6 +34,10 @@ export function toSpeech(text: string): string {
   return text
     .replace(/\s*\+\s*/g, ' плюс ')
     .replace(/\s*−\s*/g, ' минус ')
+    .replace(/\s*·\s*/g, ' по ')
+    .replace(/(?<=\d) : (?=\d)/g, ' делено на ')
+    .replace(/(?<!\d)1(?= път)/g, 'един')
+    .replace(/(?<!\d)2(?= пъти)/g, 'два')
     .replace(/\s*=\s*/g, ' е равно на ')
     .replace(/(?<!\d)1(?= (?:единица|десетица|стотица|хиляда|звезда))/g, 'една')
     .replace(/\d+/g, (digits) => numberToWords(Number(digits)))

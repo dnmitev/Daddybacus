@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { seeded } from '../core/random'
 import { solve } from '../core/solver'
-import { friendHelp, GAMES, ROUNDS, type Round } from './games'
+import { friendHelp, GAMES, picnicAnswer, picnicTask, ROUNDS, type Round } from './games'
 
 const rounds = (id: string, level: number) => {
   const game = GAMES.find((g) => g.id === id)!
@@ -10,8 +10,8 @@ const rounds = (id: string, level: number) => {
 const all = <K extends Round['kind']>(kind: K, id: string, level: number) =>
   rounds(id, level).flat().map((r) => { if (r.kind !== kind) throw new Error(r.kind); return r as Extract<Round, { kind: K }> })
 
-it('has three games with levels of the same length', () => {
-  expect(GAMES.map((g) => g.id)).toEqual(['feed', 'rocket', 'balloons', 'treasure'])
+it('has games with levels of the same length', () => {
+  expect(GAMES.map((g) => g.id)).toEqual(['feed', 'rocket', 'balloons', 'treasure', 'picnic'])
   for (const game of GAMES) for (const level of game.levels) expect(level.build(seeded(1))).toHaveLength(ROUNDS)
 })
 describe('feeding', () => {
@@ -75,5 +75,23 @@ describe('balloons', () => {
     expect(friendHelp(round, 0)).toBe('Имаме 7 пълни кръгчета. Преброй празните.')
     expect(friendHelp(round, 1)).toBe('7 и 3 правят 10. Пукни балона с 3.')
     expect(friendHelp(round, 5)).toBe('7 и 3 правят 10. Пукни балона с 3.')
+  })
+})
+describe('picnic', () => {
+  it('multiplies, then divides without anything left, then both', () => {
+    for (const [level, low, high] of [[0, 4, 20], [1, 21, 81]] as const) for (const r of all('times', 'picnic', level)) {
+      expect(picnicAnswer(r)).toBeGreaterThanOrEqual(low); expect(picnicAnswer(r)).toBeLessThanOrEqual(high)
+      expect(picnicTask(r)).toBe(`${r.plates} · ${r.each}`)
+    }
+    for (const level of [2, 3]) for (const r of all('share', 'picnic', level)) {
+      expect(Number.isInteger(picnicAnswer(r))).toBe(true)
+      expect(picnicTask(r)).toBe(`${r.apples} : ${r.plates}`)
+    }
+    for (const level of [4, 5]) for (const game of rounds('picnic', level)) {
+      const times = game.filter((r) => r.kind === 'times').length
+      expect(times).toBeGreaterThanOrEqual(2); expect(times).toBeLessThanOrEqual(4)
+      expect(new Set(game.map((r) => JSON.stringify(r))).size).toBe(ROUNDS)
+    }
+    for (const r of rounds('picnic', 5).flat()) if (r.kind === 'times' || r.kind === 'share') expect(r.unit).toBeGreaterThan(1)
   })
 })

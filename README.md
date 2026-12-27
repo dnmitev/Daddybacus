@@ -6,9 +6,9 @@ Spoken, interactive lessons in Bulgarian for learning mental arithmetic on a 1 +
 - Topcho, the red bead, says everything aloud. Move the beads by tap, swipe or keyboard.
 - Провери checks the answer. „Защо?“ explains the whole calculation thought by thought: what is in the way, why we take ten and give back the change, and which beads move. Every thought waits for „Нататък“; „Назад“ goes back and „Пусни наведнъж“ plays it through.
 - „Монетата и рестото“ introduces the big friends as the change from a coin of 10.
-- Свободно сметало is a free abacus that also solves any + or − problem with numbers up to 9999.
+- Свободно сметало is a free abacus that also solves any +, −, · or : problem with numbers up to 9999, and says what is left over when dividing.
 - The number on the abacus can be shown live while beads move ("Покажи числото"). It never appears where it would give the answer away.
-- Four games with the abacus: feed a hungry bead, fly a rocket to the Moon, pop the balloon with the friend of 5, 10, 100 or 1000, open a treasure chest with a code of thousands, hundreds, tens and ones. Each has levels up to big numbers. Each finished game brings one of Topcho's 12 friends.
+- Five games with the abacus: feed a hungry bead, fly a rocket to the Moon, pop the balloon with the friend of 5, 10, 100 or 1000, open a treasure chest with a code of thousands, hundreds, tens and ones, or go on a picnic: count the apples on equal plates (multiplication) and deal them out equally (division). Each has levels up to big numbers. Each finished game brings one of Topcho's 12 friends.
 - „Помогни ми“ explains one move at a time, shows which beads to push and waits for the child to do it, in the games and in the lessons.
 - It can be installed on a phone or tablet and then works offline.
 - Stars are kept in the browser's local storage. There is no server and nothing is sent anywhere by the app.

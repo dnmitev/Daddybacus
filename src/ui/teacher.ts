@@ -18,7 +18,8 @@ export class Teacher {
 
   write(text: string): void {
     this.text = text
-    this.bubble.textContent = text
+    // A sum like „28 : 7“ stays on one line.
+    this.bubble.replaceChildren(...text.split(/(\d+ [·:] \d+)/).map((part, i) => (i % 2 ? el('span', {}, part) : part)))
   }
   /** False when something else was said meanwhile. */
   async say(text: string): Promise<boolean> {

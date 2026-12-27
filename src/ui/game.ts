@@ -1,9 +1,10 @@
 import type { Goal } from '../core/guide'
+import { explainDivision, explainTimes } from '../core/groups'
 import { FRIENDS } from '../games/friends'
 import { dots } from './dots'
 import { Walk } from './walk'
 import { ofPlace } from '../core/bulgarian'
-import { friendHelp, friendSum, ROUNDS, unit, type Game, type Level, type Round } from '../games/games'
+import { friendHelp, friendSum, picnicAnswer, picnicTask, ROUNDS, unit, type Game, type Level, type Round } from '../games/games'
 import * as talk from '../games/sayings'
 import { expression, stagesOf, total } from '../lessons/problems'
 import type { Place } from '../lessons/progress'
@@ -40,6 +41,19 @@ const truck = () => svg('svg', { viewBox: '0 0 104 58', class: 'truck', 'aria-hi
   svg('path', { d: 'M2 6H72V46H2Z', fill: RED }), svg('path', { d: 'M75 18H92L102 32V46H75Z', fill: INK }), svg('path', { d: 'M80 23H89L95 32H80Z', fill: '#bfe6ff' }),
   svg('circle', { cx: '20', cy: '47', r: '10', fill: INK }), svg('circle', { cx: '56', cy: '47', r: '10', fill: INK }), svg('circle', { cx: '88', cy: '47', r: '10', fill: INK }),
   svg('text', { x: '37', y: '34' }, '1000'))
+/** A plate with places for up to 9 apples; the first `full` of `places` are there, the rest are pale. */
+const dish = (places: number, full: number, one: talk.Unit) => svg('svg', { viewBox: '0 0 110 62', class: 'dish', 'aria-hidden': 'true' },
+  svg('ellipse', { cx: '55', cy: '44', rx: '54', ry: '17', fill: '#fff' }), svg('ellipse', { cx: '55', cy: '42', rx: '42', ry: '11', fill: '#e6eef5' }),
+  ...Array.from({ length: places }, (_, i) => {
+    const row = i < 5 ? 0 : 1
+    const inRow = row ? places - 5 : Math.min(places, 5)
+    const x = 55 + ((row ? i - 5 : i) - (inRow - 1) / 2) * 20
+    const y = row ? 17 : 38
+    return svg('g', { class: i < full ? 'item' : 'item pale', transform: `translate(${x} ${y})` },
+      ...(one === 1
+        ? [svg('circle', { r: '9.5', fill: RED }), svg('path', { d: 'M-1 -8Q0 -14 5 -15L6 -13Q2 -12 1 -8Z', fill: INK })]
+        : [svg('path', { d: one === 10 ? 'M-10 -7H10L7 9H-7Z' : 'M-10 -9H10V9H-10Z', fill: one === 10 ? '#b8763a' : '#6d3f19' }), svg('text', { y: '4' }, String(one))]))
+  }))
 const chest = () => svg('svg', { viewBox: '0 -30 160 150', class: 'chest', 'aria-hidden': 'true' },
   svg('path', { class: 'gold', d: 'M16 62L30 44L44 54L58 36L78 50L96 34L112 52L130 42L144 62Z', fill: '#ffc928' }),
   svg('path', { class: 'gold', d: 'M50 40L60 26L70 40L60 54Z', fill: '#e5344b' }), svg('path', { class: 'gold', d: 'M96 42L105 29L114 42L105 55Z', fill: '#52c5bd' }),
@@ -61,6 +75,7 @@ const COLOURS = ['#ffc928', '#ff9440', '#ff7fae', '#a9d640'] as const
 export const picture = (id: Game['id']): Node => {
   if (id === 'feed') return el('span', { class: 'art' }, apple(), friend(FRIENDS[0]!), apple())
   if (id === 'rocket') return el('span', { class: 'art night' }, rocket(), moon())
+  if (id === 'picnic') return el('span', { class: 'art' }, dish(3, 3, 1), dish(3, 3, 1))
   if (id === 'treasure') return el('span', { class: 'art cave' }, chest())
   return el('span', { class: 'art' }, balloon(COLOURS[0]), balloon(COLOURS[2]), balloon(COLOURS[3]))
 }
@@ -123,6 +138,41 @@ function rocketScene(): Scene {
     },
     count() {},
     win: (index) => at(index + 1),
+  }
+}
+
+function picnicScene(): Scene {
+  const task = el('p', { class: 'task' })
+  const left = el('p', { class: 'left' })
+  const dishes = el('div', { class: 'dishes' })
+  let round: Extract<Round, { kind: 'times' | 'share' }> | undefined
+  return {
+    element: el('div', { class: 'scene picnic' }, el('div', { class: 'ask' }, task, left), dishes),
+    enter(next) {
+      if (next.kind !== 'times' && next.kind !== 'share') return
+      round = next
+      task.textContent = picnicTask(next)
+      left.hidden = next.kind === 'times'
+      dishes.style.setProperty('--across', String(next.plates === 4 ? 2 : Math.min(next.plates, 3)))
+      this.count(0)
+    },
+    // Counted apples light up when multiplying; when dividing every plate gets as many as the abacus shows.
+    count(value) {
+      if (!round) return
+      const { plates, unit: one } = round
+      const n = Math.floor(value / one)
+      const all = round.kind === 'share' ? round.apples / one : 0
+      left.replaceChildren(apple(), String(Math.max(0, all - n * plates) * one))
+      dishes.replaceChildren(...Array.from({ length: plates }, (_, i) => {
+        if (round!.kind === 'times') {
+          const each = round!.each / one
+          return dish(each, n - i * each, one)
+        }
+        // Filled one after the other, so that too many leaves the last plates short.
+        return dish(Math.min(9, n), all - i * n, one)
+      }))
+    },
+    win() {},
   }
 }
 
@@ -231,13 +281,16 @@ function playLevel(shell: Shell, game: Game, level: Level): void {
   }
   const why = () => {
     const round = rounds[index]!
-    if (round.kind !== 'calc') return
+    const stages = round.kind === 'calc' ? stagesOf(round, level.columns)
+      : round.kind === 'times' ? explainTimes(round.plates, round.each, level.columns)
+        : round.kind === 'share' ? explainDivision(round.apples, round.plates, level.columns) : undefined
+    if (!stages) return
     coach.stop()
     explaining(true)
-    walk.begin(stagesOf(round, level.columns), () => {})
+    walk.begin(stages, () => {})
   }
   const guests = progressGuests(services.progress.friends)
-  const scene = game.id === 'feed' ? feedScene(guests) : game.id === 'treasure' ? chestScene(level.columns) : rocketScene()
+  const scene = game.id === 'feed' ? feedScene(guests) : game.id === 'treasure' ? chestScene(level.columns) : game.id === 'picnic' ? picnicScene() : rocketScene()
   const updateNumber = view.onShow
   view.onShow = () => { updateNumber(); scene.count(view.value) }
 
@@ -245,43 +298,66 @@ function playLevel(shell: Shell, game: Game, level: Level): void {
     const round = rounds[index]!
     if (round.kind === 'feed' || round.kind === 'code') return { kind: 'set', target: round.target }
     if (round.kind === 'calc') return { kind: 'calc', start: round.start, terms: round.terms }
+    if (round.kind === 'times') return { kind: 'calc', start: 0, terms: Array<number>(round.plates).fill(round.each) }
+    if (round.kind === 'share') return { kind: 'set', target: picnicAnswer(round) }
     throw new Error('no abacus in this game')
   }
   const start = () => { const g = goal(); return g.kind === 'calc' ? g.start : 0 }
+  /** Dividing starts with a way to find out, not with the answer. */
+  let hinted = false
+  const help = () => {
+    const round = rounds[index]!
+    if (round.kind !== 'share' || hinted) return void coach.help(goal())
+    hinted = true
+    void teacher.say(talk.tryOne(round.unit))
+  }
   const reset = () => {
     coach.stop()
     view.value = start()
   }
+  const asks = (round: Round) => {
+    switch (round.kind) {
+      case 'feed': return talk.wants(round.target)
+      case 'code': return talk.code(round.parts)
+      case 'calc': return `Сметни със сметалото: ${expression(round)}.`
+      case 'times': return talk.countPlates(round.plates, round.each)
+      case 'share': return talk.shareOut(round.apples, round.plates)
+      case 'friend': return talk.askFriend(round.number, round.whole)
+    }
+  }
   const show = () => {
     enter()
     const round = rounds[index]!
+    hinted = false
     scene.enter(round, index)
     reset()
     view.lock(false)
     actions.hidden = false
-    void teacher.say(round.kind === 'feed' ? talk.wants(round.target) : round.kind === 'code' ? talk.code(round.parts) : round.kind === 'calc' ? `Сметни със сметалото: ${expression(round)}.` : '')
+    void teacher.say(asks(round))
   }
   const check = () => {
     coach.stop()
     const round = rounds[index]!
-    const answer = round.kind === 'feed' || round.kind === 'code' ? round.target : round.kind === 'calc' ? total(round) : 0
+    const picnic = round.kind === 'times' || round.kind === 'share' ? round : undefined
+    const answer = picnic ? picnicAnswer(picnic) : round.kind === 'feed' || round.kind === 'code' ? round.target : round.kind === 'calc' ? total(round) : 0
     if (view.value === answer) {
       view.lock(true)
       actions.hidden = true
       scene.win(index)
-      const news = round.kind === 'feed' ? talk.TASTY : round.kind === 'code' ? talk.opened(round.target) : index + 1 === rounds.length ? talk.LANDED : talk.FLYING
+      const news = picnic ? `${picnicTask(picnic)} = ${answer}.` : round.kind === 'feed' ? talk.TASTY : round.kind === 'code' ? talk.opened(round.target) : index + 1 === rounds.length ? talk.LANDED : talk.FLYING
       void won(`${praise()} ${news}`, signal, show)
       return
     }
     mistakes++
     if (round.kind === 'feed') void teacher.say(view.value < answer ? talk.TOO_FEW : talk.TOO_MANY)
     else if (round.kind === 'code') void teacher.say(`${talk.NOT_YET} ${wrongPlace(view.value, answer, level.columns)}`)
+    else if (round.kind === 'share') void teacher.say(view.value < answer ? talk.APPLES_LEFT : talk.APPLES_SHORT)
     else void teacher.say(`Сметалото показва ${view.value}. ${mistakes > 1 ? 'Опитай пак или натисни „Помогни ми“.' : 'Опитай пак.'}`)
   }
   const actions = el('div', { class: 'actions' },
     el('button', { class: 'primary', click: check }, 'Провери'),
-    el('button', { click: () => void coach.help(goal()) }, 'Помогни ми'),
-    game.id === 'rocket' && el('button', { click: why }, 'Защо?'),
+    el('button', { click: help }, 'Помогни ми'),
+    (game.id === 'rocket' || game.id === 'picnic') && el('button', { click: why }, 'Защо?'),
     el('button', { click: reset }, 'Отначало'))
   mine.hidden = true
   const signal = shell.open(shell.bar(game.title, track), el('main', { class: 'play' },

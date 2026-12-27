@@ -11,4 +11,6 @@ export const result = (points: number, total: number, stars: number): string =>
 export const FREE_INTRO = 'Мести топчетата, както искаш. Или напиши задача и ще ти покажа как се смята.'
 export const NEED_NUMBERS = 'Напиши две числа от 0 до 9999.'
 export const TOO_BIG = 'Сборът не се побира на сметалото. Опитай с по-малки числа.'
+export const TOO_BIG_PRODUCT = 'Отговорът не се побира на сметалото. Опитай с по-малки числа.'
+export const NO_ZERO = 'На 0 не може да се дели.'
 export const NEED_BIGGER = 'Първото число трябва да е по-голямо от второто.'

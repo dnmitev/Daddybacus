@@ -11,6 +11,8 @@ export interface Stage {
   readonly mark?: { readonly column: number; readonly beads: readonly Bead[] }
   /** „8 + 7 = 8 − 3 + 10“; `on` is the part being done now. No parts until the idea is told. */
   readonly sum?: { readonly left: string; readonly parts: readonly string[]; readonly on?: number }
+  /** Equal groups: `lit` of them are done, `rest` is what makes no whole group. */
+  readonly groups?: { readonly count: number; readonly each: number; readonly lit: number; readonly rest: number }
   /** We need `price` but pay with `coin`: the friend is the change. Counted in `unit`s. */
   readonly pay?: { readonly price: number; readonly coin: 5 | 10; readonly unit: number }
 }

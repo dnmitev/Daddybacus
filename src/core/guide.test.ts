@@ -47,3 +47,24 @@ it('knows which beads a move touches', () => {
   expect(touched(fromNumber(1, 1), { column: 0, heaven: 1, earth: 2 })).toEqual(['heaven', 1, 2])
   expect(touched(fromNumber(4, 1), { column: 0, heaven: 0, earth: -3 })).toEqual([1, 2, 3])
 })
+
+describe('adding the same number many times', () => {
+  it('leads to the end one bead at a time, never in a circle and never skipping', () => {
+    for (let each = 1; each <= 9; each++) for (let count = 2; count <= 9; count++) {
+      const goal = { kind: 'calc', start: 0, terms: Array<number>(count).fill(each) } as const
+      let abacus = fromNumber(0, 2)
+      let since = 0
+      const first = nextStep(abacus, goal, since)
+      if (first?.kind !== 'move') throw new Error()
+      expect(toNumber(applyDelta(abacus, first.move))).toBe(each)
+      for (let taps = 0; toNumber(abacus) !== each * count; taps++) {
+        const step = nextStep(abacus, goal, since)
+        if (step?.kind !== 'move' || taps > 100) throw new Error(`${count} times ${each}: stuck at ${toNumber(abacus)}`)
+        since = step.at
+        // Yellow beads first, then the red one: half of a move is a place to be led on from.
+        const { column, earth, heaven } = step.move
+        abacus = applyDelta(abacus, earth ? { column, earth, heaven: 0 } : { column, earth: 0, heaven })
+      }
+    }
+  })
+})
