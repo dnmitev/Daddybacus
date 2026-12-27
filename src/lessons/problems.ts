@@ -50,6 +50,35 @@ export function pickProblems(spec: ProblemSpec, count: number, rng: Rng): Proble
   return pool.slice(0, count)
 }
 
+/** The same problem with tens, hundreds or thousands: 3 + 4 becomes 300 + 400. */
+export const scaled = ({ start, terms }: Problem, by: number): Problem => ({ start: start * by, terms: terms.map((t) => t * by) })
+
+export interface BigSpec {
+  op: '+' | '-'
+  columns: number
+  /** How many places the second number touches. Fewer means fewer moves. */
+  parts: number
+  /** Exactly one big friend, or none. */
+  carry: boolean
+}
+
+/** Problems that start with a number filling the whole abacus. Tried at random: there are too many to list. */
+export function bigProblems({ op, columns, parts, carry }: BigSpec, count: number, rng: Rng): Problem[] {
+  const below = (n: number) => Math.floor(rng() * n)
+  const found = new Map<string, Problem>()
+  while (found.size < count) {
+    const start = 10 ** (columns - 1) + below(9 * 10 ** (columns - 1))
+    const places = Array.from({ length: columns }, (_, i) => i)
+    let size = 0
+    for (let i = 0; i < parts; i++) size += (1 + below(9)) * 10 ** places.splice(below(places.length), 1)[0]!
+    const amount = op === '+' ? size : -size
+    if (start + amount < 0 || start + amount >= 10 ** columns) continue
+    const carries = solve(start, amount, columns).techniques.filter((t) => t.startsWith('ten')).length
+    if (carries === (carry ? 1 : 0)) found.set(`${start}${amount}`, { start, terms: [amount] })
+  }
+  return [...found.values()]
+}
+
 export interface ChainSpec { count: number; terms: number; max: number; amount: Range }
 
 export function chains({ count, terms, max, amount: [low, high] }: ChainSpec, rng: Rng): Problem[] {

@@ -6,6 +6,8 @@ import { answerOf, isExercise, LESSONS } from '../lessons/lessons'
 import { expression } from '../lessons/problems'
 import * as sayings from '../lessons/sayings'
 import { Session } from '../lessons/session'
+import { friendHelp, friendSum, GAMES } from '../games/games'
+import * as talk from '../games/sayings'
 import { recordings } from './phrases'
 import { clipKey, cutIntoClips } from './recordedVoice'
 import { splitSentences } from './systemVoice'
@@ -51,6 +53,17 @@ it('covers everything in the lessons, with right and wrong answers', () => {
   }
   allSaid()
 })
+it('covers every round of the games, with wrong answers', () => {
+  for (const game of GAMES) for (const level of game.levels) for (let seed = 0; seed < 60; seed++) {
+    for (const round of level.build(seeded(seed))) {
+      if (round.kind === 'feed') mustSay(talk.wants(round.target))
+      else if (round.kind === 'code') { mustSay(talk.code(round.parts)); mustSay(talk.opened(round.target)) }
+      else if (round.kind === 'friend') { mustSay(talk.askFriend(round.number, round.whole)); mustSay(friendSum(round)); mustSay(friendHelp(round, 0)); mustSay(friendHelp(round, 1)) }
+      else { mustSay(`Сметни със сметалото: ${expression(round)}.`); for (const m of solve(round.start, round.terms[0]!, level.columns).moves) mustSay(m.text) }
+    }
+  }
+  allSaid()
+})
 it('covers reading any number on the free abacus', () => {
   for (let n = 0; n <= 9999; n++) mustSay(describeNumber(n))
   allSaid()
@@ -58,8 +71,9 @@ it('covers reading any number on the free abacus', () => {
 it('covers solving any problem typed in free play', () => {
   const rng = seeded(1)
   for (let i = 0; i < 20000; i++) {
-    const a = Math.floor(rng() * 1000), b = Math.floor(rng() * 1000)
+    const a = Math.floor(rng() * 10000), b = Math.floor(rng() * 10000)
     for (const t of a >= b ? [b, -b] : [b]) {
+      if (a + t > 9999) continue
       for (const m of solve(a, t, 4).moves) mustSay(m.text)
       mustSay(`${expression({ start: a, terms: [t] })} = ${a + t}`)
     }
@@ -67,7 +81,7 @@ it('covers solving any problem typed in free play', () => {
   allSaid()
 })
 it('covers greetings and results', () => {
-  for (const text of [sayings.WELCOME, sayings.ALL_DONE, sayings.FREE_INTRO, sayings.NEED_NUMBERS, sayings.NEED_BIGGER]) mustSay(text)
+  for (const text of [sayings.WELCOME, sayings.ALL_DONE, sayings.FREE_INTRO, sayings.NEED_NUMBERS, sayings.NEED_BIGGER, sayings.TOO_BIG]) mustSay(text)
   for (const l of LESSONS) mustSay(sayings.welcomeBack(l.title))
   for (let all = 1; all <= 12; all++) for (let good = 0; good <= all; good++) mustSay(sayings.result(good, all, good === all ? 3 : 1))
   mustSay(sayings.result(4, 6, 2))

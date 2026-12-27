@@ -6,9 +6,18 @@ import { answerOf, CHAPTERS, isExercise, LESSONS } from './lessons'
 
 describe('lessons', () => {
   it('go from meeting the abacus to mental arithmetic', () => {
-    expect(LESSONS).toHaveLength(15)
-    expect(CHAPTERS.map((c) => c.lessons.length)).toEqual([4, 4, 4, 3])
-    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(15)
+    expect(LESSONS).toHaveLength(19)
+    expect(CHAPTERS.map((c) => c.lessons.length)).toEqual([4, 4, 4, 4, 3])
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(19)
+  })
+
+  it('teaches hundreds and thousands, zeros included', () => {
+    const steps = (id: string) => Array.from({ length: 40 }, (_, i) => LESSONS.find((l) => l.id === id)!.build(seeded(i))).flat().filter(isExercise)
+    const numbers = steps('thousands').map(answerOf)
+    expect(Math.max(...numbers)).toBeGreaterThan(5000)
+    expect(numbers.some((n) => n > 1000 && String(n).includes('0'))).toBe(true)
+    for (const step of steps('round')) expect(answerOf(step) % 10).toBe(0)
+    for (const id of ['big-add', 'big-subtract']) expect(steps(id).some((s) => 'terms' in s && s.start > 1000)).toBe(true)
   })
 
   describe.each(LESSONS.map((l) => [l.title, l] as const))('%s', (_, lesson) => {

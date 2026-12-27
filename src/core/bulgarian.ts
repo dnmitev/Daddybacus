@@ -42,6 +42,12 @@ export function toSpeech(text: string): string {
 
 const PLACE_NAMES = [['единица', 'единици'], ['десетица', 'десетици'], ['стотица', 'стотици'], ['хиляда', 'хиляди']] as const
 
+/** „3 хиляди“, „1 десетица“ */
+export const ofPlace = (digit: number, place: number): string => `${digit} ${PLACE_NAMES[place]![digit === 1 ? 0 : 1]}`
+
+/** „с“ or „със“: the latter before a word that starts with с or з. */
+export const withNumber = (n: number): string => `${/^[сз]/.test(numberToWords(n)) ? 'със' : 'с'} ${n}`
+
 /** How a number looks on the abacus, in the words the lessons use. */
 export function describeNumber(n: number): string {
   if (n === 0) return 'Това е 0: нито едно топче не се допира до гредата.'
@@ -50,7 +56,7 @@ export function describeNumber(n: number): string {
   if (n === 5) return 'Това е 5: само червеното топче.'
   if (n < 10) return `Това е ${n}: червеното топче е 5 и още ${n - 5}.`
   const parts = [...String(n)].map(Number)
-    .map((digit, i, all) => digit && `${digit} ${PLACE_NAMES[all.length - 1 - i]![digit === 1 ? 0 : 1]}`)
+    .map((digit, i, all) => digit && ofPlace(digit, all.length - 1 - i))
     .filter(Boolean)
   const last = parts.pop()
   return `Това е ${n}: ${parts.length ? `${parts.join(', ')} и ${last}` : last}.`

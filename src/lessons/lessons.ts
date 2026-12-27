@@ -1,5 +1,5 @@
 import type { Rng } from '../core/random'
-import { chains, expression, pickProblems, total, type Problem, type ProblemSpec } from './problems'
+import { bigProblems, chains, expression, pickProblems, scaled, total, type Problem, type ProblemSpec } from './problems'
 
 export type Part = 'heaven' | 'earth' | 'beam'
 interface Said { readonly text: string }
@@ -204,7 +204,7 @@ const big: Lesson[] = [
     ],
   },
   {
-    id: 'two-digits', title: 'Големи числа', columns: 3,
+    id: 'two-digits', title: 'Двуцифрени числа', columns: 3,
     build: (rng) => {
       const all = ['direct', 'five', 'ten', 'ten-five'] as const
       return [
@@ -219,6 +219,66 @@ const big: Lesson[] = [
           [{ op: '-', start: [21, 99], amount: [11, 88], max: 99, focus: 'ten', allow: all }, 2]),
       ]
     },
+  },
+]
+
+const direct = (op: '+' | '-'): ProblemSpec => ({ op, start: digit, amount: digit, max: 9, focus: 'direct', allow: [] })
+const huge: Lesson[] = [
+  {
+    id: 'thousands', title: 'Числата до 9999', columns: 4,
+    build: (rng) => [
+      tell('10 единици правят 1 десетица. 10 десетици правят 1 стотица.', 100),
+      tell('А 10 стотици правят 1 хиляда! Тя живее на четвъртата пръчка.', 1000),
+      tell('Ето 3 хиляди, 2 стотици, 4 десетици и 5 единици.', 3245),
+      tell('Ако някъде няма нищо, пишем 0. Тук няма стотици и няма единици.', 2060),
+      ready(),
+      ...some(2, 1, 9, rng).map((n) => set(n * 1000)),
+      ...some(2, 1001, 9999, rng).map(set),
+      ...some(1, 1, 9, rng).map((n) => set(n * 1000 + 1 + Math.floor(rng() * 9))),
+      ...some(2, 1001, 9999, rng).map(read),
+      ...some(1, 1, 9, rng).map((n) => read(n * 1000 + 10 * (1 + Math.floor(rng() * 9)))),
+    ],
+  },
+  {
+    id: 'round', title: 'Кръгли числа', columns: 4,
+    build: (rng) => [
+      tell('Знаеш ли колко е 3 + 1? Тогава знаеш и колко е 300 + 100!', 300),
+      tell('Топчетата се местят по същия начин, само че на друга пръчка.', 400),
+      watch(2000, 6000),
+      watch(80, -60),
+      ready(),
+      ...[10, 100, 1000].flatMap((by) => [
+        ...pickProblems(direct('+'), 1, rng), ...pickProblems(direct('-'), 1, rng),
+      ].map((p) => calc(scaled(p, by)))),
+      tell('А сега наум. Представи си само една пръчка.'),
+      ...[100, 1000].flatMap((by) => pickProblems(direct('+'), 1, rng).map((p) => mental(scaled(p, by)))),
+    ],
+  },
+  {
+    id: 'big-add', title: 'Събиране до 9999', columns: 4,
+    build: (rng) => [
+      tell('Голямото число е просто няколко малки. Събираме пръчка по пръчка, отляво надясно.', 1234),
+      watch(1234, 5010),
+      tell('И тук големият приятел помага: 10 стотици стават 1 хиляда.', 2700),
+      watch(2700, 500),
+      ready(),
+      ...bigProblems({ op: '+', columns: 3, parts: 2, carry: false }, 2, rng).map(calc),
+      ...bigProblems({ op: '+', columns: 4, parts: 2, carry: false }, 2, rng).map(calc),
+      ...bigProblems({ op: '+', columns: 4, parts: 1, carry: true }, 2, rng).map(calc),
+    ],
+  },
+  {
+    id: 'big-subtract', title: 'Изваждане до 9999', columns: 4,
+    build: (rng) => [
+      tell('Изваждаме също отляво надясно: хиляди, стотици, десетици, единици.', 6789),
+      watch(6789, -1050),
+      tell('Ако стотиците не стигат, вземаме 1 хиляда и връщаме големия приятел.', 3200),
+      watch(3200, -400),
+      ready(),
+      ...bigProblems({ op: '-', columns: 3, parts: 2, carry: false }, 2, rng).map(calc),
+      ...bigProblems({ op: '-', columns: 4, parts: 2, carry: false }, 2, rng).map(calc),
+      ...bigProblems({ op: '-', columns: 4, parts: 1, carry: true }, 2, rng).map(calc),
+    ],
   },
 ]
 
@@ -262,6 +322,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { title: 'Числата', lessons: beads },
   { title: 'Малките приятели', lessons: small },
   { title: 'Големите приятели', lessons: big },
+  { title: 'Стотици и хиляди', lessons: huge },
   { title: 'Смятане наум', lessons: mind },
 ]
 export const LESSONS: readonly Lesson[] = CHAPTERS.flatMap((c) => c.lessons)
