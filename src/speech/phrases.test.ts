@@ -87,6 +87,10 @@ it('covers solving any problem typed in free play', () => {
       mustSay(`${expression({ start: a, terms: [t] })} = ${a + t}`)
     }
   }
+  allSaid()
+})
+it('covers multiplying and dividing in free play', () => {
+  const rng = seeded(2)
   const pairs = Array.from({ length: 1300 }, (_, i) => [i % 100, Math.floor(i / 100)] as const)
   for (let i = 0; i < 3000; i++) pairs.push([Math.floor(10 ** (rng() * 4)), Math.floor(10 ** (rng() * 4))])
   for (const [a, b] of pairs) {
